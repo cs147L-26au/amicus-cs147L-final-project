@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import Button from "@/components/Button";
 import GroupFeatureCard from "@/components/GroupFeatureCard";
 import SessionRow from "@/components/SessionRow";
@@ -9,16 +9,13 @@ import { useUser } from "@/context/UserContext";
 import { getGroup, Group } from "@/data/groups";
 import { colors, radius, spacing, typography, layout } from "@/constants/theme";
 
-// S7 · Home. After joining, Group details passes the new group's id as the
-// "joined" param so this screen can show the welcome banner.
+// Home. Shows the groups the person has joined and their upcoming sessions.
 export default function HomeScreen() {
-  const { joined } = useLocalSearchParams<{ joined?: string }>();
   const { joinedGroupIds } = useUser();
 
   const joinedGroups = joinedGroupIds
     .map((id) => getGroup(id))
     .filter((group): group is Group => group !== undefined);
-  const justJoined = getGroup(joined);
 
   // Every upcoming session from every joined group
   const sessions = joinedGroups.flatMap((group) =>
@@ -41,16 +38,6 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <TopAppBar />
       <ScrollView contentContainerStyle={styles.scroll}>
-        {justJoined ? (
-          <View style={styles.bannerWrap}>
-            <View style={styles.banner} accessibilityRole="alert">
-              <Text style={styles.bannerText}>
-                You joined! Your first session is {justJoined.firstSession}.
-              </Text>
-            </View>
-          </View>
-        ) : null}
-
         <View style={styles.body}>
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Groups Joined</Text>
@@ -78,20 +65,6 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 1,
-  },
-  bannerWrap: {
-    paddingTop: spacing.md,
-    paddingHorizontal: layout.screenPadding,
-  },
-  banner: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.butter,
-  },
-  bannerText: {
-    ...typography.bodySmall,
-    color: colors.ink,
   },
   body: {
     gap: spacing.lg,

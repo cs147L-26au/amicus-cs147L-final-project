@@ -1,7 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import InfoRow from "@/components/InfoRow";
 import RoleBadge from "@/components/RoleBadge";
-import TreeIllustration from "@/components/TreeIllustration";
 import { colors, radius, shadows, spacing, typography } from "@/constants/theme";
 import { Group } from "@/data/groups";
 
@@ -22,7 +21,12 @@ export default function GroupFeatureCard({ group, role = "Member", onPress }: Gr
       accessibilityRole={onPress ? "button" : undefined}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <TreeIllustration />
+      <Image
+        source={group.photo}
+        style={styles.photo}
+        resizeMode="cover"
+        accessibilityIgnoresInvertColors
+      />
       <View style={styles.info}>
         <RoleBadge role={role} />
         <Text style={styles.name}>{group.name}</Text>
@@ -44,6 +48,10 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.85,
+  },
+  photo: {
+    width: "100%",
+    height: 112,
   },
   info: {
     gap: spacing.xs,

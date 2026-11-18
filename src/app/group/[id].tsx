@@ -1,19 +1,23 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
 import InfoRow from "@/components/InfoRow";
+import JoinedNotification from "@/components/JoinedNotification";
 import TopAppBar from "@/components/TopAppBar";
-import TreeIllustration from "@/components/TreeIllustration";
 import { useUser } from "@/context/UserContext";
 import { getGroup } from "@/data/groups";
 import { colors, radius, spacing, typography, layout } from "@/constants/theme";
 
 // S6 · Group details. Opened from "Groups for you" with the group's id as a param.
+// Tapping "Join group" keeps the person here (S7 · Joined Group): the button
+// turns into "Joined" and a notification slides in at the top.
 export default function GroupDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { joinedGroupIds, joinGroup } = useUser();
+  const [showNotification, setShowNotification] = useState(false);
   const group = getGroup(id);
 
   if (!group) {
@@ -29,17 +33,19 @@ export default function GroupDetailsScreen() {
 
   const handleJoin = () => {
     joinGroup(group.id);
-    // Go to Home and show the "You joined!" banner for this group.
-    router.dismissTo({ pathname: "/home", params: { joined: group.id } });
+    setShowNotification(true);
   };
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <TopAppBar title="Group details" />
       <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.photo}>
-          <TreeIllustration />
-        </View>
+        <Image
+          source={group.photo}
+          style={styles.photo}
+          resizeMode="cover"
+          accessibilityIgnoresInvertColors
+        />
 
         <View style={styles.header}>
           <Text style={styles.name}>{group.name}</Text>
@@ -65,12 +71,20 @@ export default function GroupDetailsScreen() {
 
         <View style={styles.spacer} />
 
-        <Button
-          label={alreadyJoined ? "Joined" : "Join group"}
-          onPress={handleJoin}
-          disabled={alreadyJoined}
-        />
+        {alreadyJoined ? (
+          <Button label="Joined" variant="secondary" icon="check" />
+        ) : (
+          <Button label="Join group" onPress={handleJoin} />
+        )}
       </ScrollView>
+
+      {showNotification ? (
+        <JoinedNotification
+          groupName={group.name}
+          firstSession={group.firstSession}
+          onHide={() => setShowNotification(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -87,9 +101,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
   },
   photo: {
+    width: "100%",
     height: 112,
-    overflow: "hidden",
-    borderRadius: radius.lg,
+    // Figma rounds only the top corners of the photo
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
   },
   header: {
     gap: spacing.sm,

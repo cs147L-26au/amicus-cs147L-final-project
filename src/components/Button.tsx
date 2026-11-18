@@ -1,15 +1,18 @@
 import { Pressable, StyleSheet, Text } from "react-native";
-import { colors, radius, typography } from "@/constants/theme";
+import Icon, { IconName } from "@/components/Icon";
+import { colors, radius, spacing, typography } from "@/constants/theme";
 
 type ButtonProps = {
   label: string;
   onPress?: () => void;
   variant?: "primary" | "secondary";
   disabled?: boolean;
+  // Optional icon after the label, e.g. the check on the "Joined" button.
+  icon?: IconName;
 };
 
 // Pill button from Figma (Button component: Primary, Secondary, Disabled).
-export default function Button({ label, onPress, variant = "primary", disabled = false }: ButtonProps) {
+export default function Button({ label, onPress, variant = "primary", disabled = false, icon }: ButtonProps) {
   let containerStyle;
   let labelStyle;
   if (disabled) {
@@ -29,9 +32,10 @@ export default function Button({ label, onPress, variant = "primary", disabled =
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [styles.base, containerStyle, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.base, containerStyle, pressed && onPress && styles.pressed]}
     >
       <Text style={[styles.label, labelStyle]}>{label}</Text>
+      {icon ? <Icon name={icon} size={18} color={labelStyle.color} /> : null}
     </Pressable>
   );
 }
@@ -43,6 +47,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingVertical: 10,
     borderRadius: radius.full,
+    flexDirection: "row",
+    gap: spacing.sm,
     alignItems: "center",
     justifyContent: "center",
   },

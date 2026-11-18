@@ -32,6 +32,8 @@ export default function TopAppBar({ title, onBack }: TopAppBarProps) {
         <Icon name="back" />
       </Pressable>
       <Text style={styles.title}>{title}</Text>
+      {/* Same width as the back arrow, so the title is centered on the screen */}
+      <View style={styles.balance} />
     </View>
   );
 }
@@ -50,6 +52,9 @@ const styles = StyleSheet.create({
   wordmark: {
     ...typography.h3,
     color: colors.amicusBlue,
+  },
+  balance: {
+    width: 24,
   },
   title: {
     ...typography.h4,
