@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import TopAppBar from "@/components/TopAppBar";
-import { colors, spacing, typography } from "@/constants/theme";
+import { colors, spacing, typography, layout } from "@/constants/theme";
 
 // Stand-in for tabs that belong to later tasks (Community, Profile).
 export default function ComingSoon({ title }: { title: string }) {
@@ -23,7 +23,8 @@ const styles = StyleSheet.create({
   },
   body: {
     gap: spacing.xs,
-    padding: spacing.lg,
+    paddingHorizontal: layout.screenPadding,
+    paddingVertical: spacing.lg,
   },
   title: {
     ...typography.h2,

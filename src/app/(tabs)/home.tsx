@@ -7,7 +7,7 @@ import SessionRow from "@/components/SessionRow";
 import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
 import { getGroup, Group } from "@/data/groups";
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, radius, spacing, typography, layout } from "@/constants/theme";
 
 // S7 · Home. After joining, Group details passes the new group's id as the
 // "joined" param so this screen can show the welcome banner.
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   },
   bannerWrap: {
     paddingTop: spacing.md,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: layout.screenPadding,
   },
   banner: {
     paddingHorizontal: spacing.lg,
@@ -95,7 +95,8 @@ const styles = StyleSheet.create({
   },
   body: {
     gap: spacing.lg,
-    padding: spacing.lg,
+    paddingHorizontal: layout.screenPadding,
+    paddingVertical: spacing.lg,
   },
   section: {
     gap: spacing.md,

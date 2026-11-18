@@ -7,7 +7,7 @@ import SelectField from "@/components/SelectField";
 import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
 import { CASE_TYPES, COUNTIES, STATES } from "@/data/caseOptions";
-import { colors, spacing, typography } from "@/constants/theme";
+import { colors, spacing, typography, layout } from "@/constants/theme";
 
 type MenuName = "state" | "county" | "caseType";
 
@@ -109,7 +109,8 @@ const styles = StyleSheet.create({
   body: {
     flexGrow: 1,
     gap: spacing.xl,
-    padding: spacing.lg,
+    paddingHorizontal: layout.screenPadding,
+    paddingVertical: spacing.lg,
   },
   intro: {
     gap: spacing.sm,

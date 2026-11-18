@@ -9,7 +9,7 @@ import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
 import { GROUP_FILTERS } from "@/data/caseOptions";
 import { GROUPS } from "@/data/groups";
-import { colors, spacing, typography } from "@/constants/theme";
+import { colors, spacing, typography, layout } from "@/constants/theme";
 
 // Gray placeholder cards stand in for groups that aren't in the prototype yet.
 const PLACEHOLDER_COUNT = 2;
@@ -88,7 +88,8 @@ const styles = StyleSheet.create({
   },
   body: {
     gap: spacing.lg,
-    padding: spacing.lg,
+    paddingHorizontal: layout.screenPadding,
+    paddingVertical: spacing.lg,
   },
   intro: {
     gap: spacing.xs,

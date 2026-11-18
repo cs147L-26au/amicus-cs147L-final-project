@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import Icon from "@/components/Icon";
-import { colors, spacing, typography } from "@/constants/theme";
+import { colors, spacing, typography, layout } from "@/constants/theme";
 
 type TopAppBarProps = {
   // With a title, the bar shows a back arrow and the title.
@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: layout.screenPadding,
     paddingVertical: spacing.md,
     backgroundColor: colors.white,
   },

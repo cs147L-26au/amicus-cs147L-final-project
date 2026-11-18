@@ -49,6 +49,13 @@ export const spacing = {
   xl: 24,
 };
 
+// Space between screen content and the left/right edges of the phone.
+// Figma frames use 16, but that felt cramped on real phones, so screens use 24.
+// Change it here to adjust every screen at once.
+export const layout = {
+  screenPadding: 24,
+};
+
 export const radius = {
   sm: 8,
   md: 12,

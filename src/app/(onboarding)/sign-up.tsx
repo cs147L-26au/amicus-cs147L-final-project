@@ -6,7 +6,7 @@ import Button from "@/components/Button";
 import InputField from "@/components/InputField";
 import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
-import { colors, spacing, typography } from "@/constants/theme";
+import { colors, spacing, typography, layout } from "@/constants/theme";
 
 // S2 · Create account (step 1 of 2)
 export default function SignUpScreen() {
@@ -106,7 +106,8 @@ const styles = StyleSheet.create({
   body: {
     flexGrow: 1,
     gap: spacing.xl,
-    padding: spacing.lg,
+    paddingHorizontal: layout.screenPadding,
+    paddingVertical: spacing.lg,
   },
   intro: {
     gap: spacing.sm,

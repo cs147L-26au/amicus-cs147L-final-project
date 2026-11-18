@@ -8,7 +8,7 @@ import TopAppBar from "@/components/TopAppBar";
 import TreeIllustration from "@/components/TreeIllustration";
 import { useUser } from "@/context/UserContext";
 import { getGroup } from "@/data/groups";
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, radius, spacing, typography, layout } from "@/constants/theme";
 
 // S6 · Group details. Opened from "Groups for you" with the group's id as a param.
 export default function GroupDetailsScreen() {
@@ -83,7 +83,8 @@ const styles = StyleSheet.create({
   body: {
     flexGrow: 1,
     gap: spacing.lg,
-    padding: spacing.lg,
+    paddingHorizontal: layout.screenPadding,
+    paddingVertical: spacing.lg,
   },
   photo: {
     height: 112,
@@ -124,6 +125,7 @@ const styles = StyleSheet.create({
   missing: {
     ...typography.bodySmall,
     color: colors.slate,
-    padding: spacing.lg,
+    paddingHorizontal: layout.screenPadding,
+    paddingVertical: spacing.lg,
   },
 });

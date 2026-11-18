@@ -2,7 +2,7 @@ import { Alert, Image, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import Button from "@/components/Button";
-import { colors, spacing, typography } from "@/constants/theme";
+import { colors, spacing, typography, layout } from "@/constants/theme";
 
 // S1 · Welcome
 export default function WelcomeScreen() {
@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     gap: spacing.md,
-    padding: spacing.xl,
+    padding: layout.screenPadding,
   },
   spacer: {
     flex: 1,
