@@ -15,6 +15,7 @@ export type Group = {
   scheduleLong: string; // shown on Group details, e.g. "Tuesdays · 7:00 pm"
   city: string;
   location: string;
+  address: string;
   memberCount: number;
   leader: string;
   about: string;
@@ -32,6 +33,7 @@ export const GROUPS: Group[] = [
     scheduleLong: "Tuesdays · 7:00 pm",
     city: "Palo Alto",
     location: "Mitchell Park Library, Palo Alto",
+    address: "3700 Middlefield Rd, Palo Alto, CA 94303",
     memberCount: 14,
     leader: "sunnyday",
     about:

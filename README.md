@@ -128,6 +128,26 @@ npx expo-doctor@latest
 
 Keep passwords, signing files, and server-side keys out of the repository.
 
+## MapTiler
+
+The group details screen uses Axios in `useEffect` to look up the group's street
+address with the MapTiler Geocoding API. It displays MapTiler Streets raster
+tiles and a marker using React Native images. Drag to pan and use the + and -
+buttons to zoom. Panning and zooming request additional tiles, which count
+toward the MapTiler quota. No additional native map library is required.
+
+1. Create a [MapTiler API key](https://cloud.maptiler.com/account/keys/).
+2. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_MAPTILER_API_KEY`.
+   Restart Expo after changing it. For EAS builds, set the variable in the
+   appropriate EAS environment too.
+3. If restricting the key by User-Agent, allow `amicus-cs147l-map/1.0` for
+   both geocoding and map requests. Monitor usage and configure quotas.
+
+The key is embedded in the app and is not secret, even when stored in `.env`;
+User-Agent restrictions can be spoofed. See [MapTiler's key guidance](https://docs.maptiler.com/guides/credentials/api-key/)
+and use a backend if you need to keep a key private. Map rendering requires
+network access to MapTiler's API. Group addresses are in `src/data/groups.ts`.
+
 ## Reference
 
 - [Expo CLI launch targets](https://docs.expo.dev/more/expo-cli/)
