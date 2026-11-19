@@ -68,16 +68,18 @@ type IconProps = {
   name: IconName;
   size?: number;
   color?: string;
+  filled?: boolean;
 };
 
-export default function Icon({ name, size = 24, color = colors.ink }: IconProps) {
+export default function Icon({ name, size = 24, color = colors.ink, filled = false }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       {ICONS[name].map((path, index) => (
         <Path
           key={index}
           d={path.d}
-          stroke={color}
+          fill={filled ? (name === "pin" && index === 1 ? colors.white : color) : "none"}
+          stroke={filled && name === "pin" && index === 1 ? colors.white : color}
           strokeWidth={"strokeWidth" in path ? path.strokeWidth : 2}
           strokeLinecap="round"
           strokeLinejoin="round"
