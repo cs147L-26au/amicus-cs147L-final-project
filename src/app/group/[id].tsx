@@ -336,9 +336,10 @@ const styles = StyleSheet.create({
   photo: {
     width: "100%",
     height: 112,
-    // Figma rounds only the top corners of the photo
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
   },
   header: {
     gap: spacing.sm,

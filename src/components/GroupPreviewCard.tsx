@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/Icon";
 import { colors, radius, shadows, spacing, typography } from "@/constants/theme";
 import { Group } from "@/data/groups";
@@ -33,6 +33,23 @@ export default function GroupPreviewCard({ group, onPress }: GroupPreviewCardPro
     );
   }
 
+  let thumbnail;
+  if (group) {
+    thumbnail = (
+      <Image
+        source={group.photo}
+        style={styles.thumbnail}
+        accessibilityLabel={`Photo for ${group.name}`}
+      />
+    );
+  } else {
+    thumbnail = (
+      <View style={styles.thumbnail}>
+        <Icon name="pin" size={28} color={colors.white} />
+      </View>
+    );
+  }
+
   return (
     <Pressable
       onPress={onPress}
@@ -41,9 +58,7 @@ export default function GroupPreviewCard({ group, onPress }: GroupPreviewCardPro
       accessibilityLabel={group ? `${group.name}, ${group.scheduleShort}` : undefined}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <View style={styles.thumbnail}>
-        <Icon name="pin" size={28} color={colors.white} />
-      </View>
+      {thumbnail}
       {info}
       <Icon name="chevron-right" size={20} color={colors.slate} />
     </Pressable>
@@ -72,6 +87,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.skyBlue,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
   info: {
     flex: 1,
