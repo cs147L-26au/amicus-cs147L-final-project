@@ -40,6 +40,11 @@ const ICONS = {
       d: "M7 20.662V19C7 18.4696 7.21071 17.9609 7.58579 17.5858C7.96086 17.2107 8.46957 17 9 17H15C15.5304 17 16.0391 17.2107 16.4142 17.5858C16.7893 17.9609 17 18.4696 17 19V20.662",
     },
   ],
+  bookmark: [
+    {
+      d: "M19 21L12 16L5 21V5C5 4.46957 5.21071 3.96086 5.58579 3.58579C5.96086 3.21071 6.46957 3 7 3H17C17.5304 3 18.0391 3.21071 18.4142 3.58579C18.7893 3.96086 19 4.46957 19 5V21Z",
+    },
+  ],
   calendar: [
     { d: "M8 2V6" },
     { d: "M16 2V6" },
@@ -60,6 +65,13 @@ const ICONS = {
   "chevron-down": [{ d: "M6 9L12 15L18 9" }],
   "chevron-up": [{ d: "M18 15L12 9L6 15" }],
   "chevron-right": [{ d: "M9 18L15 12L9 6" }],
+  info: [
+    {
+      d: "M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z",
+    },
+    { d: "M12 16V12" },
+    { d: "M12 8H12.01" },
+  ],
 };
 
 export type IconName = keyof typeof ICONS;
@@ -71,15 +83,28 @@ type IconProps = {
   filled?: boolean;
 };
 
-export default function Icon({ name, size = 24, color = colors.ink, filled = false }: IconProps) {
+export default function Icon({
+  name,
+  size = 24,
+  color = colors.ink,
+  filled = false,
+}: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       {ICONS[name].map((path, index) => (
         <Path
           key={index}
           d={path.d}
-          fill={filled ? (name === "pin" && index === 1 ? colors.white : color) : "none"}
-          stroke={filled && name === "pin" && index === 1 ? colors.white : color}
+          fill={
+            filled
+              ? name === "pin" && index === 1
+                ? colors.white
+                : color
+              : "none"
+          }
+          stroke={
+            filled && name === "pin" && index === 1 ? colors.white : color
+          }
           strokeWidth={"strokeWidth" in path ? path.strokeWidth : 2}
           strokeLinecap="round"
           strokeLinejoin="round"

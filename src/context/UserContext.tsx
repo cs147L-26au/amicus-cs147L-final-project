@@ -1,11 +1,16 @@
-import { createContext, ReactNode, useContext, useState } from "react";
+import {
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
 
-// Shared app state for the signed-up user. Several screens need it (sign up,
-// case details, Home), so it lives above all of them in src/app/_layout.tsx.
-// This is the "lift state to the closest common ancestor" idea from lecture 4b,
-// with React context so we don't have to pass props through every route.
-// Nothing is saved yet: restarting the app resets it. AsyncStorage or Supabase
-// (lecture 8a) can be added here later.
+// Shared app state for the logged-in user. It lives above every screen in
+// src/app/_layout.tsx. The data is saved in Supabase, and the login is kept
+// on the phone with AsyncStorage (see src/lib/supabase.ts).
 
 export type CaseInfo = {
   state: string;
@@ -14,30 +19,124 @@ export type CaseInfo = {
 };
 
 type UserContextValue = {
+  session: Session | null;
+  loading: boolean; // true until we know whether someone is logged in
   username: string;
   setUsername: (username: string) => void;
   caseInfo: CaseInfo | null;
   setCaseInfo: (caseInfo: CaseInfo) => void;
   joinedGroupIds: string[];
   joinGroup: (groupId: string) => void;
+  signOut: () => Promise<void>;
 };
 
 const UserContext = createContext<UserContextValue | null>(null);
 
 export function UserProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
   const [username, setUsername] = useState("");
-  const [caseInfo, setCaseInfo] = useState<CaseInfo | null>(null);
+  const [caseInfo, setCaseInfoState] = useState<CaseInfo | null>(null);
   const [joinedGroupIds, setJoinedGroupIds] = useState<string[]>([]);
+
+  // 1. On launch, check for a saved login, then listen for log in / log out.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setLoading(false);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  // 2. Whenever a user is logged in, load their profile and joined groups.
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (!userId) {
+      setUsername("");
+      setCaseInfoState(null);
+      setJoinedGroupIds([]);
+      return;
+    }
+
+    const loadUserData = async () => {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("username, state, county, case_type")
+        .eq("id", userId)
+        .single();
+
+      if (profile) {
+        setUsername(profile.username);
+        if (profile.state && profile.county && profile.case_type) {
+          setCaseInfoState({
+            state: profile.state,
+            county: profile.county,
+            caseType: profile.case_type,
+          });
+        }
+      }
+
+      const { data: memberships } = await supabase
+        .from("group_members")
+        .select("group_id")
+        .eq("user_id", userId);
+      setJoinedGroupIds((memberships ?? []).map((row) => row.group_id));
+    };
+
+    loadUserData();
+  }, [userId]);
+
+  // Update the screen right away, then save to Supabase in the background.
+  const setCaseInfo = (info: CaseInfo) => {
+    setCaseInfoState(info);
+    if (!userId) return;
+    supabase
+      .from("profiles")
+      .update({
+        state: info.state,
+        county: info.county,
+        case_type: info.caseType,
+      })
+      .eq("id", userId)
+      .then(({ error }) => {
+        if (error) console.warn("Saving case info failed:", error.message);
+      });
+  };
 
   const joinGroup = (groupId: string) => {
     // Immutable update (lecture 4b): make a new array instead of pushing.
-    setJoinedGroupIds((prev) => (prev.includes(groupId) ? prev : [...prev, groupId]));
+    setJoinedGroupIds((prev) =>
+      prev.includes(groupId) ? prev : [...prev, groupId],
+    );
+    if (!userId) return;
+    supabase
+      .from("group_members")
+      .upsert({ user_id: userId, group_id: groupId })
+      .then(({ error }) => {
+        if (error) console.warn("Joining group failed:", error.message);
+      });
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
   };
 
   return (
     <UserContext.Provider
-      value={{ username, setUsername, caseInfo, setCaseInfo, joinedGroupIds, joinGroup }}
-    >
+      value={{
+        session,
+        loading,
+        username,
+        setUsername,
+        caseInfo,
+        setCaseInfo,
+        joinedGroupIds,
+        joinGroup,
+        signOut,
+      }}>
       {children}
     </UserContext.Provider>
   );

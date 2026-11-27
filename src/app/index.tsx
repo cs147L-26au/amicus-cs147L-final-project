@@ -1,11 +1,15 @@
-import { Alert, Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import Button from "@/components/Button";
+import { useUser } from "@/context/UserContext";
 import { colors, spacing, typography, layout } from "@/constants/theme";
 
 // S1 · Welcome
 export default function WelcomeScreen() {
+  const { session, loading } = useUser();
+  if (loading) return null;
+  if (session) return <Redirect href="/home" />;
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.body}>
@@ -18,8 +22,12 @@ export default function WelcomeScreen() {
             resizeMode="contain"
             accessibilityLabel="Amicus"
           />
-          <Text style={styles.headline}>{"You don't have to go to court alone."}</Text>
-          <Text style={styles.subhead}>Join peer groups of people navigating similar legal cases.</Text>
+          <Text style={styles.headline}>
+            {"You don't have to go to court alone."}
+          </Text>
+          <Text style={styles.subhead}>
+            Join peer groups of people navigating similar legal cases.
+          </Text>
         </View>
 
         <View style={styles.spacer} />
@@ -29,9 +37,11 @@ export default function WelcomeScreen() {
           <Button
             label="Log in"
             variant="secondary"
-            onPress={() => Alert.alert("Log in", "Logging in isn't part of this prototype yet. Tap Sign up to try it out.")}
+            onPress={() => router.push("/log-in")}
           />
-          <Text style={styles.disclaimer}>Amicus members share experiences, not legal advice.</Text>
+          <Text style={styles.disclaimer}>
+            Amicus members share experiences, not legal advice.
+          </Text>
         </View>
       </View>
     </SafeAreaView>

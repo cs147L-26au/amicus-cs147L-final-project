@@ -2,15 +2,15 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import Icon from "@/components/Icon";
 import { colors, spacing, typography, layout } from "@/constants/theme";
+import { ReactNode } from "react";
 
 type TopAppBarProps = {
-  // With a title, the bar shows a back arrow and the title.
-  // Without one, it shows the "amicus" wordmark (the Logo variant in Figma).
   title?: string;
   onBack?: () => void;
+  right?: ReactNode;
 };
 
-export default function TopAppBar({ title, onBack }: TopAppBarProps) {
+export default function TopAppBar({ title, onBack, right }: TopAppBarProps) {
   if (!title) {
     return (
       <View style={styles.bar}>
@@ -27,13 +27,12 @@ export default function TopAppBar({ title, onBack }: TopAppBarProps) {
         onPress={handleBack}
         accessibilityRole="button"
         accessibilityLabel="Go back"
-        hitSlop={12}
-      >
+        hitSlop={12}>
         <Icon name="back" />
       </Pressable>
       <Text style={styles.title}>{title}</Text>
       {/* Same width as the back arrow, so the title is centered on the screen */}
-      <View style={styles.balance} />
+      <View style={styles.balance}>{right}</View>
     </View>
   );
 }
