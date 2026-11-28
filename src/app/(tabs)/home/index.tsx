@@ -24,7 +24,14 @@ export default function HomeScreen() {
 
   let groupsContent;
   if (joinedGroups.length > 0) {
-    groupsContent = joinedGroups.map((group) => <GroupFeatureCard key={group.id} group={group} />);
+    groupsContent = joinedGroups.map((group) => (
+      <GroupFeatureCard
+        key={group.id}
+        group={group}
+        // Tapping a joined group opens its chat (G2)
+        onPress={() => router.push({ pathname: "/home/chat/[id]", params: { id: group.id } })}
+      />
+    ));
   } else {
     groupsContent = (
       <View style={styles.emptyCard}>

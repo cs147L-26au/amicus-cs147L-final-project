@@ -63,8 +63,10 @@ export default function ProfileScreen() {
         {/* Pushes the link below to the bottom of the screen, just above the footer */}
         <View style={styles.spacer} />
 
-        {/* Not implemented yet */}
-        <Pressable accessibilityRole="button" onPress={() => {}} hitSlop={8}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/profile/apply")}
+          hitSlop={8}>
           <Text style={styles.leaderLink}>Apply to be a group leader!</Text>
         </Pressable>
       </ScrollView>

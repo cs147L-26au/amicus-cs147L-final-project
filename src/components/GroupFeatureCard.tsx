@@ -7,8 +7,7 @@ import { Group } from "@/data/groups";
 type GroupFeatureCardProps = {
   group: Group;
   role?: "Member" | "Leader";
-  // In Figma, tapping the card opens the group chat (Task 2). Pass onPress once
-  // that screen exists; until then the card is not tappable.
+  // In Figma, tapping the card opens the group chat (Task 2). Without onPress the card isn't tappable.
   onPress?: () => void;
 };
 

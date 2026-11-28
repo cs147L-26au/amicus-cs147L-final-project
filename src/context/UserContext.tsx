@@ -7,6 +7,7 @@ import {
 } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import type { ChatMessage } from "@/data/messages";
 
 // Shared app state for the logged-in user. It lives above every screen in
 // src/app/_layout.tsx. The data is saved in Supabase, and the login is kept
@@ -27,6 +28,9 @@ type UserContextValue = {
   setCaseInfo: (caseInfo: CaseInfo) => void;
   joinedGroupIds: string[];
   joinGroup: (groupId: string) => void;
+  // Group chat (demo): messages you sent, by group id. Kept in memory only.
+  sentMessages: Record<string, ChatMessage[]>;
+  sendMessage: (groupId: string, text: string) => void;
   signOut: () => Promise<void>;
 };
 
@@ -38,6 +42,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [username, setUsername] = useState("");
   const [caseInfo, setCaseInfoState] = useState<CaseInfo | null>(null);
   const [joinedGroupIds, setJoinedGroupIds] = useState<string[]>([]);
+  const [sentMessages, setSentMessages] = useState<Record<string, ChatMessage[]>>({});
 
   // 1. On launch, check for a saved login, then listen for log in / log out.
   useEffect(() => {
@@ -120,6 +125,19 @@ export function UserProvider({ children }: { children: ReactNode }) {
       });
   };
 
+  // Demo chat: not saved to Supabase yet, so messages reset when the app closes.
+  const sendMessage = (groupId: string, text: string) => {
+    const message: ChatMessage = {
+      id: `${groupId}-${Date.now()}`,
+      username: username || "flower64",
+      text,
+    };
+    setSentMessages((prev) => ({
+      ...prev,
+      [groupId]: [...(prev[groupId] ?? []), message],
+    }));
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
   };
@@ -135,6 +153,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
         setCaseInfo,
         joinedGroupIds,
         joinGroup,
+        sentMessages,
+        sendMessage,
         signOut,
       }}>
       {children}

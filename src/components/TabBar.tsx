@@ -14,7 +14,9 @@ const TAB_ICONS: Record<string, IconName> = {
 // Bottom tab bar from Figma: four icons, with a light blue pill behind the active one.
 export default function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   return (
-    <View style={[styles.bar, { paddingBottom: spacing.sm + insets.bottom }]}>
+    // On phones with a home bar, the safe area alone (minus the space already
+    // inside each 48px tab) is enough room. Other phones get the 8px from Figma.
+    <View style={[styles.bar, { paddingBottom: Math.max(spacing.sm, insets.bottom - spacing.md) }]}>
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const { options } = descriptors[route.key];
