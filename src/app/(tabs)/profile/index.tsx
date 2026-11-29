@@ -1,4 +1,11 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import Icon from "@/components/Icon";
@@ -9,8 +16,23 @@ import { colors, radius, spacing, typography, layout } from "@/constants/theme";
 
 // Task 3 · Profile
 export default function ProfileScreen() {
-  const { username } = useUser();
+  const { username, signOut } = useUser();
 
+  // Ask first, then log out and go back to the Welcome screen.
+  const handleLogOut = () => {
+    Alert.alert("Log out?", "You can log back in any time.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Log out",
+        style: "destructive",
+        onPress: async () => {
+          await signOut();
+          // replace (not push) so the back gesture can't return to Profile
+          router.replace("/");
+        },
+      },
+    ]);
+  };
   // If you open this tab without signing up first, show the Figma example name.
   const displayName = username || "flower64";
 
@@ -69,6 +91,13 @@ export default function ProfileScreen() {
           hitSlop={8}>
           <Text style={styles.leaderLink}>Apply to be a group leader!</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Log out"
+          onPress={handleLogOut}
+          hitSlop={8}>
+          <Text style={styles.logOutLink}>Log out</Text>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -121,6 +150,11 @@ const styles = StyleSheet.create({
     color: colors.slate,
     textAlign: "center",
     textDecorationLine: "underline",
+  },
+  logOutLink: {
+    ...typography.button,
+    color: colors.amicusBlue,
+    textAlign: "center",
   },
   pressed: { opacity: 0.8 },
 });

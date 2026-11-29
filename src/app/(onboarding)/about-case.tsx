@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -6,8 +6,9 @@ import Button from "@/components/Button";
 import SelectField from "@/components/SelectField";
 import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
-import { CASE_TYPES, COUNTIES, STATES } from "@/data/caseOptions";
 import { colors, spacing, typography, layout } from "@/constants/theme";
+import { CASE_TYPES } from "@/data/caseOptions";
+import { loadCounties, loadStates, StateOption } from "@/lib/locations";
 
 type MenuName = "state" | "county" | "caseType";
 
@@ -20,11 +21,61 @@ export default function AboutCaseScreen() {
   // Only one dropdown can be open at a time, so the screen tracks which one.
   const [openMenu, setOpenMenu] = useState<MenuName | null>(null);
 
+  // Options come from the Census API (see src/lib/locations.ts).
+  const [states, setStates] = useState<StateOption[]>([]);
+  const [counties, setCounties] = useState<string[]>([]);
+  const [statesLoading, setStatesLoading] = useState(true);
+  const [countiesLoading, setCountiesLoading] = useState(false);
+  const [offline, setOffline] = useState(false);
+  // Remembers the latest state picked, so a slow response for an old pick is ignored.
+  const latestStateRef = useRef<string | null>(null);
+
+  const fetchStates = async () => {
+    setStatesLoading(true);
+    const result = await loadStates();
+    setStates(result.items);
+    setOffline(result.offline);
+    setStatesLoading(false);
+  };
+
+  // Load states once when the screen opens.
+  useEffect(() => {
+    fetchStates();
+  }, []);
+
+  const fetchCounties = async (stateName: string) => {
+    const match = states.find((s) => s.name === stateName);
+    if (!match) return;
+    latestStateRef.current = stateName;
+    setCountiesLoading(true);
+    const result = await loadCounties(match.fips);
+    if (latestStateRef.current !== stateName) return; // user picked another state meanwhile
+    setCounties(result.items);
+    setOffline(result.offline);
+    setCountiesLoading(false);
+  };
+
+  const handleSelectState = (stateName: string) => {
+    setOpenMenu(null);
+    if (stateName === selectedState) return;
+    setSelectedState(stateName);
+    // A county from the old state no longer makes sense.
+    setCounty(null);
+    setCounties([]);
+    fetchCounties(stateName);
+  };
+
+  const handleRetry = async () => {
+    await fetchStates();
+    if (selectedState) fetchCounties(selectedState);
+  };
+
   const toggleMenu = (menu: MenuName) => {
     setOpenMenu((current) => (current === menu ? null : menu));
   };
 
-  const canContinue = selectedState !== null && county !== null && caseType !== null;
+  const canContinue =
+    selectedState !== null && county !== null && caseType !== null;
 
   const handleFindGroups = () => {
     if (!selectedState || !county || !caseType) return;
@@ -36,7 +87,9 @@ export default function AboutCaseScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <TopAppBar title="Sign up" />
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled">
         {/* Tapping anywhere outside an open menu closes it. */}
         {openMenu ? (
           <Pressable
@@ -50,7 +103,8 @@ export default function AboutCaseScreen() {
           <Text style={styles.eyebrow}>Step 2 of 2</Text>
           <Text style={styles.title}>Tell us about your case</Text>
           <Text style={styles.description}>
-            We will match you with groups nearby. Only you can see these answers.
+            We will match you with groups nearby. Only you can see these
+            answers.
           </Text>
         </View>
 
@@ -58,21 +112,24 @@ export default function AboutCaseScreen() {
           <SelectField
             label="Which state are you in?"
             placeholder="Select a state"
-            options={STATES}
+            options={states.map((s) => s.name)}
             value={selectedState}
             open={openMenu === "state"}
+            loading={statesLoading}
             onToggle={() => toggleMenu("state")}
-            onSelect={(option) => {
-              setSelectedState(option);
-              setOpenMenu(null);
-            }}
+            onSelect={handleSelectState}
           />
           <SelectField
             label="Which county?"
-            placeholder="Select a county"
-            options={COUNTIES}
+            placeholder={
+              selectedState ? "Select a county" : "Pick a state first"
+            }
+            options={counties}
             value={county}
             open={openMenu === "county"}
+            loading={countiesLoading}
+            disabled={!selectedState}
+            emptyText="We couldn't load counties for this state."
             onToggle={() => toggleMenu("county")}
             onSelect={(option) => {
               setCounty(option);
@@ -93,9 +150,24 @@ export default function AboutCaseScreen() {
           />
         </View>
 
+        {offline ? (
+          <View style={styles.offlineNotice}>
+            <Text style={styles.offlineText}>
+              Showing a short list because we couldn't reach the internet.
+            </Text>
+            <Pressable onPress={handleRetry} accessibilityRole="button">
+              <Text style={styles.retryText}>Try again</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         <View style={styles.spacer} />
 
-        <Button label="Find my groups" onPress={handleFindGroups} disabled={!canContinue} />
+        <Button
+          label="Find my groups"
+          onPress={handleFindGroups}
+          disabled={!canContinue}
+        />
       </ScrollView>
     </SafeAreaView>
   );
@@ -134,5 +206,16 @@ const styles = StyleSheet.create({
   spacer: {
     flex: 1,
     minHeight: 24,
+  },
+  offlineNotice: {
+    gap: spacing.xs,
+  },
+  offlineText: {
+    ...typography.bodySmall,
+    color: colors.slate,
+  },
+  retryText: {
+    ...typography.bodySmall,
+    color: colors.amicusBlue,
   },
 });

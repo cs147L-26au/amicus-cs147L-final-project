@@ -1,6 +1,12 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, ScrollView } from "react-native";
 import Icon from "@/components/Icon";
-import { colors, radius, shadows, spacing, typography } from "@/constants/theme";
+import {
+  colors,
+  radius,
+  shadows,
+  spacing,
+  typography,
+} from "@/constants/theme";
 
 type SelectFieldProps = {
   label: string;
@@ -11,9 +17,14 @@ type SelectFieldProps = {
   // The parent decides which menu is open, so only one is open at a time.
   onToggle: () => void;
   onSelect: (option: string) => void;
+  // Shows "Loading…" and blocks opening while options are being fetched.
+  loading?: boolean;
+  // Greys the field out, e.g. County before a state is picked.
+  disabled?: boolean;
+  // Shown inside the open menu when there are no options.
+  emptyText?: string;
 };
 
-// Dropdown from Figma (Select Field + Dropdown Menu + Dropdown Option).
 export default function SelectField({
   label,
   placeholder,
@@ -22,9 +33,16 @@ export default function SelectField({
   open,
   onToggle,
   onSelect,
+  loading = false,
+  disabled = false,
+  emptyText = "No options",
 }: SelectFieldProps) {
+  const blocked = loading || disabled;
+
   let fieldText;
-  if (value) {
+  if (loading) {
+    fieldText = <Text style={styles.placeholderText}>Loading…</Text>;
+  } else if (value) {
     fieldText = <Text style={styles.valueText}>{value}</Text>;
   } else {
     fieldText = <Text style={styles.placeholderText}>{placeholder}</Text>;
@@ -36,11 +54,19 @@ export default function SelectField({
       <Text style={styles.label}>{label}</Text>
       <Pressable
         onPress={onToggle}
+        disabled={blocked}
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityState={{ expanded: open }}
-        style={[styles.field, open && styles.fieldOpen]}
-      >
+        accessibilityState={{
+          expanded: open,
+          disabled: blocked,
+          busy: loading,
+        }}
+        style={[
+          styles.field,
+          open && styles.fieldOpen,
+          blocked && styles.fieldDisabled,
+        ]}>
         {fieldText}
         <Icon
           name={open ? "chevron-up" : "chevron-down"}
@@ -49,28 +75,42 @@ export default function SelectField({
         />
       </Pressable>
 
-      {open ? (
+      {open && !blocked ? (
         <View style={styles.menu}>
-          {options.map((option) => {
-            const selected = option === value;
-            return (
-              <Pressable
-                key={option}
-                onPress={() => onSelect(option)}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                style={({ pressed }) => [
-                  styles.option,
-                  (selected || pressed) && styles.optionSelected,
-                ]}
-              >
-                <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                  {option}
-                </Text>
-                {selected ? <Icon name="check" size={20} color={colors.amicusBlue} /> : null}
-              </Pressable>
-            );
-          })}
+          <ScrollView
+            style={styles.menuScroll}
+            contentContainerStyle={styles.menuContent}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled">
+            {options.length === 0 ? (
+              <Text style={styles.emptyText}>{emptyText}</Text>
+            ) : null}
+            {options.map((option) => {
+              const selected = option === value;
+              return (
+                <Pressable
+                  key={option}
+                  onPress={() => onSelect(option)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  style={({ pressed }) => [
+                    styles.option,
+                    (selected || pressed) && styles.optionSelected,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.optionText,
+                      selected && styles.optionTextSelected,
+                    ]}>
+                    {option}
+                  </Text>
+                  {selected ? (
+                    <Icon name="check" size={20} color={colors.amicusBlue} />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
       ) : null}
     </View>
@@ -123,7 +163,6 @@ const styles = StyleSheet.create({
     right: 0,
     marginTop: spacing.xs,
     padding: spacing.xs,
-    gap: spacing.xs,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
@@ -147,5 +186,19 @@ const styles = StyleSheet.create({
   },
   optionTextSelected: {
     color: colors.amicusBlue,
+  },
+  fieldDisabled: {
+    opacity: 0.5,
+  },
+  menuScroll: {
+    maxHeight: 240,
+  },
+  menuContent: {
+    gap: spacing.xs,
+  },
+  emptyText: {
+    ...typography.bodySmall,
+    color: colors.slate,
+    padding: spacing.md,
   },
 });
