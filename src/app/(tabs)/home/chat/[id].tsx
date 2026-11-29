@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { ComponentRef, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -24,7 +24,7 @@ export default function GroupChatScreen() {
   const { username, sentMessages, sendMessage, findGroup } = useUser();
   const group = findGroup(id);
   const [draft, setDraft] = useState("");
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   if (!group) {
     return (
