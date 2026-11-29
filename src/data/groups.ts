@@ -51,3 +51,30 @@ export const GROUPS: Group[] = [
 export function getGroup(id: string | undefined): Group | undefined {
   return GROUPS.find((group) => group.id === id);
 }
+
+// First session dates for the prototype week in Figma (Mon Nov 2 to Sun Nov 8).
+const FIRST_SESSION_DATES: Record<string, string> = {
+  monday: "Mon, Nov 2",
+  tuesday: "Tue, Nov 3",
+  wednesday: "Wed, Nov 4",
+  thursday: "Thu, Nov 5",
+  friday: "Fri, Nov 6",
+  saturday: "Sat, Nov 7",
+  sunday: "Sun, Nov 8",
+};
+
+// "Wednesdays at 7pm" -> { scheduleShort: "7pm Wednesdays", firstSessionLabel: "Wed, Nov 4" }
+// If the text doesn't look like "<day>s at <time>", the card just shows what was typed.
+export function describeSchedule(timeText: string) {
+  const [dayPart, hourPart] = timeText.split(" at ");
+  const dayKey = dayPart.trim().toLowerCase().replace(/s$/, ""); // "wednesdays" -> "wednesday"
+  const firstSessionLabel = FIRST_SESSION_DATES[dayKey];
+
+  if (!hourPart || !firstSessionLabel) {
+    return { scheduleShort: timeText.trim(), firstSessionLabel: null };
+  }
+  return {
+    scheduleShort: `${hourPart.trim()} ${dayPart.trim()}`,
+    firstSessionLabel,
+  };
+}

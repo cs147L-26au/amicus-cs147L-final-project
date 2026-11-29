@@ -9,6 +9,7 @@ import SelectField from "@/components/SelectField";
 import TopAppBar from "@/components/TopAppBar";
 import { GROUPS } from "@/data/groups";
 import { colors, spacing, layout } from "@/constants/theme";
+import { useUser } from "@/context/UserContext";
 
 const NEW_GROUP = "Create a new group";
 const GROUP_OPTIONS = [NEW_GROUP, ...GROUPS.map((group) => group.name)];
@@ -18,6 +19,7 @@ const isEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text.trim());
 
 // A3 · Application (A3a menu open, A3b new group, A3c existing group)
 export default function ApplicationScreen() {
+  const { submitLeaderApplication } = useUser();
   const [group, setGroup] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [city, setCity] = useState("");
@@ -41,11 +43,21 @@ export default function ApplicationScreen() {
   };
 
   const handleSubmit = () => {
-    if (!canSubmit) return;
-    // Later: save the application to Supabase and open the Thank You screen (A4).
-    Alert.alert("Thank you for applying!", "You will receive an email about any updates.", [
-      { text: "Done", onPress: () => router.back() },
-    ]);
+    if (!canSubmit || group === null) return;
+    submitLeaderApplication({
+      groupName: isNewGroup ? groupName.trim() : group,
+      isNewGroup,
+      city: city.trim(),
+      referrals: referrals.trim(),
+      contactEmail: email.trim(),
+    });
+    // Demo: skip the week of review and go straight to "1 week later" (Figma 4c / 4d).
+    // replace (not push) so Back doesn't return to the filled-in form.
+    Alert.alert(
+      "Thank you for applying!",
+      "You will receive an email about any updates.",
+      [{ text: "Done", onPress: () => router.replace("/profile/approved") }],
+    );
   };
 
   return (
@@ -63,7 +75,9 @@ export default function ApplicationScreen() {
         }
       />
 
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled">
         {/* Tapping anywhere outside the open menu closes it. */}
         {menuOpen ? (
           <Pressable
@@ -96,6 +110,7 @@ export default function ApplicationScreen() {
                 onChangeText={setCity}
                 placeholder="Palo Alto"
               />
+              submitLeader{" "}
               <InputField
                 label="Name of group"
                 value={groupName}

@@ -15,15 +15,14 @@ import Icon from "@/components/Icon";
 import MessageComposer from "@/components/MessageComposer";
 import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
-import { getGroup } from "@/data/groups";
 import { getStarterMessages } from "@/data/messages";
 import { colors, spacing, typography, layout } from "@/constants/theme";
 
 // G2 · Group chat (demo: messages aren't saved to Supabase yet)
 export default function GroupChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const group = getGroup(id);
-  const { username, sentMessages, sendMessage } = useUser();
+  const { username, sentMessages, sendMessage, findGroup } = useUser();
+  const group = findGroup(id);
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<ScrollView>(null);
 
@@ -38,7 +37,10 @@ export default function GroupChatScreen() {
 
   // Same fallback name as the Profile screen
   const myName = username || "flower64";
-  const messages = [...getStarterMessages(group.id, myName), ...(sentMessages[group.id] ?? [])];
+  const messages = [
+    ...getStarterMessages(group.id, myName),
+    ...(sentMessages[group.id] ?? []),
+  ];
 
   // Title from Figma: "Palo Alto Divorce · 7pm". The time is the first word of "7pm Tuesdays".
   const time = group.scheduleShort.split(" ")[0];
@@ -56,7 +58,9 @@ export default function GroupChatScreen() {
         title={`${group.name}  ·  ${time}`}
         right={
           <Pressable
-            onPress={() => router.push({ pathname: "/group/[id]", params: { id: group.id } })}
+            onPress={() =>
+              router.push({ pathname: "/group/[id]", params: { id: group.id } })
+            }
             accessibilityRole="button"
             accessibilityLabel="Group info"
             hitSlop={12}>
@@ -75,7 +79,9 @@ export default function GroupChatScreen() {
           contentContainerStyle={styles.messages}
           keyboardShouldPersistTaps="handled"
           // Jump to the newest message when one is added
-          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}>
+          onContentSizeChange={() =>
+            scrollRef.current?.scrollToEnd({ animated: true })
+          }>
           <Text style={styles.day}>Today</Text>
           {messages.map((message) => {
             let type: "Incoming" | "Leader" | "Outgoing" = "Incoming";
@@ -93,7 +99,11 @@ export default function GroupChatScreen() {
         </ScrollView>
 
         <View style={styles.composer}>
-          <MessageComposer value={draft} onChangeText={setDraft} onSend={handleSend} />
+          <MessageComposer
+            value={draft}
+            onChangeText={setDraft}
+            onSend={handleSend}
+          />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

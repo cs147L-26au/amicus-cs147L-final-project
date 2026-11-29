@@ -8,6 +8,41 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { ChatMessage } from "@/data/messages";
+import { describeSchedule, GROUPS, Group } from "@/data/groups";
+
+// Builds the card for a group the person is starting (Task 4). Used when they
+// apply, when they tap Create, and when the app loads it back from Supabase.
+function buildNewGroup(
+  id: string,
+  name: string,
+  city: string,
+  time: string | null,
+  location: string | null,
+  leader: string,
+): Group {
+  const schedule = time
+    ? describeSchedule(time)
+    : { scheduleShort: "Set your time", firstSessionLabel: null };
+  const place = location || city;
+  return {
+    id,
+    name,
+    scheduleShort: schedule.scheduleShort,
+    scheduleLong: time || "Set your time",
+    city,
+    location: place,
+    address: place,
+    memberCount: 1,
+    leader,
+    about: `A new peer group in ${city}.`,
+    tags: ["Nearby"],
+    photo: GROUPS[0].photo, // reuse the courthouse photo for now
+    firstSession: schedule.firstSessionLabel ?? "",
+    sessions: schedule.firstSessionLabel
+      ? [{ id: `${id}-first`, label: schedule.firstSessionLabel }]
+      : [],
+  };
+}
 
 // Shared app state for the logged-in user. It lives above every screen in
 // src/app/_layout.tsx. The data is saved in Supabase, and the login is kept
@@ -17,6 +52,15 @@ export type CaseInfo = {
   state: string;
   county: string;
   caseType: string;
+};
+
+// The leader application waiting for the person to act on it.
+// New group: they still need to set it up (Figma 5 -> 6).
+// Existing group: they still need to accept or reject (Figma 8 -> 9).
+export type LeaderApplication = {
+  groupId: string;
+  groupName: string;
+  isNewGroup: boolean;
 };
 
 type UserContextValue = {
@@ -31,6 +75,25 @@ type UserContextValue = {
   // Group chat (demo): messages you sent, by group id. Kept in memory only.
   sentMessages: Record<string, ChatMessage[]>;
   sendMessage: (groupId: string, text: string) => void;
+  // Group leader (Task 4). Saved in the Supabase "leader_applications" table.
+  leaderApplication: LeaderApplication | null;
+  ledGroupIds: string[];
+  findGroup: (groupId: string | undefined) => Group | undefined;
+  submitLeaderApplication: (application: {
+    groupName: string;
+    isNewGroup: boolean;
+    city: string;
+    referrals: string;
+    contactEmail: string;
+  }) => void;
+  finishNewGroup: (details: {
+    name: string;
+    time: string;
+    location: string;
+  }) => void;
+  deleteNewGroup: () => void;
+  acceptLeaderStatus: () => void;
+  rejectLeaderStatus: () => void;
   signOut: () => Promise<void>;
 };
 
@@ -42,7 +105,14 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [username, setUsername] = useState("");
   const [caseInfo, setCaseInfoState] = useState<CaseInfo | null>(null);
   const [joinedGroupIds, setJoinedGroupIds] = useState<string[]>([]);
-  const [sentMessages, setSentMessages] = useState<Record<string, ChatMessage[]>>({});
+  const [sentMessages, setSentMessages] = useState<
+    Record<string, ChatMessage[]>
+  >({});
+  const [leaderApplication, setLeaderApplication] =
+    useState<LeaderApplication | null>(null);
+  const [ledGroupIds, setLedGroupIds] = useState<string[]>([]);
+  // Groups the person started. The built-in ones stay in src/data/groups.ts.
+  const [createdGroups, setCreatedGroups] = useState<Group[]>([]);
 
   // 1. On launch, check for a saved login, then listen for log in / log out.
   useEffect(() => {
@@ -63,6 +133,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
       setUsername("");
       setCaseInfoState(null);
       setJoinedGroupIds([]);
+      setLeaderApplication(null);
+      setLedGroupIds([]);
+      setCreatedGroups([]);
       return;
     }
 
@@ -88,7 +161,60 @@ export function UserProvider({ children }: { children: ReactNode }) {
         .from("group_members")
         .select("group_id")
         .eq("user_id", userId);
-      setJoinedGroupIds((memberships ?? []).map((row) => row.group_id));
+      const joinedIds = (memberships ?? []).map((row) => row.group_id);
+
+      // Group leader (Task 4): skip rejected or deleted applications.
+      //   "approved" = waiting on the person (set up the new group, or Accept / Reject)
+      //   "accepted" = they lead this group now
+      const { data: applications } = await supabase
+        .from("leader_applications")
+        .select(
+          "group_id, new_group_name, city, status, group_time, group_location",
+        )
+        .eq("user_id", userId)
+        .in("status", ["approved", "accepted"])
+        .order("created_at");
+      const rows = applications ?? [];
+
+      // Groups they started (these rows have a new_group_name)
+      const newGroups = rows
+        .filter((row) => row.new_group_name)
+        .map((row) =>
+          buildNewGroup(
+            row.group_id,
+            row.new_group_name,
+            row.city ?? "",
+            row.group_time,
+            row.group_location,
+            profile?.username || "flower64",
+          ),
+        );
+      setCreatedGroups(newGroups);
+
+      // New groups first, so they sit at the top of Home (Figma 5 and 7).
+      setJoinedGroupIds([...newGroups.map((group) => group.id), ...joinedIds]);
+
+      // You lead every group you started, plus existing groups you accepted.
+      setLedGroupIds(
+        rows
+          .filter((row) => row.new_group_name || row.status === "accepted")
+          .map((row) => row.group_id),
+      );
+
+      // The newest application still waiting on the person, if any.
+      const waiting = rows.filter((row) => row.status === "approved").pop();
+      if (waiting) {
+        setLeaderApplication({
+          groupId: waiting.group_id,
+          groupName:
+            waiting.new_group_name ??
+            GROUPS.find((group) => group.id === waiting.group_id)?.name ??
+            "",
+          isNewGroup: Boolean(waiting.new_group_name),
+        });
+      } else {
+        setLeaderApplication(null);
+      }
     };
 
     loadUserData();
@@ -138,6 +264,154 @@ export function UserProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  // Looks in the built-in groups first, then the groups this person created.
+  const findGroup = (groupId: string | undefined) =>
+    GROUPS.find((group) => group.id === groupId) ??
+    createdGroups.find((group) => group.id === groupId);
+
+  // Changes the status (and any other columns) of one of this person's applications.
+  const updateApplication = (
+    groupId: string,
+    changes: Record<string, string>,
+  ) => {
+    if (!userId) return;
+    supabase
+      .from("leader_applications")
+      .update(changes)
+      .eq("user_id", userId)
+      .eq("group_id", groupId)
+      .eq("status", "approved")
+      .then(({ error }) => {
+        if (error)
+          console.warn("Updating leader application failed:", error.message);
+      });
+  };
+
+  // A3 Submit. For the demo the application is saved as already approved, so
+  // the app can jump to "1 week later" (Figma 4c / 4d).
+  const submitLeaderApplication = ({
+    groupName,
+    isNewGroup,
+    city,
+    referrals,
+    contactEmail,
+  }: {
+    groupName: string;
+    isNewGroup: boolean;
+    city: string;
+    referrals: string;
+    contactEmail: string;
+  }) => {
+    let groupId: string;
+
+    if (isNewGroup) {
+      // Figma 5: a placeholder card until they tap it and pick a time.
+      groupId = `new-${Date.now()}`;
+      const newGroup = buildNewGroup(
+        groupId,
+        groupName,
+        city,
+        null,
+        null,
+        username || "flower64",
+      );
+      setCreatedGroups((prev) => [...prev, newGroup]);
+      setLedGroupIds((prev) => [...prev, groupId]);
+      // Put it first, so it sits at the top of Home as in Figma 5.
+      setJoinedGroupIds((prev) => [groupId, ...prev]);
+    } else {
+      const group = GROUPS.find((g) => g.name === groupName);
+      if (!group) return;
+      groupId = group.id;
+      joinGroup(groupId); // leaders are members too (does nothing if already joined)
+    }
+
+    // Update the screen right away...
+    setLeaderApplication({ groupId, groupName, isNewGroup });
+
+    // ...then save to Supabase in the background.
+    if (!userId) return;
+    supabase
+      .from("leader_applications")
+      .insert({
+        user_id: userId,
+        group_id: groupId,
+        new_group_name: isNewGroup ? groupName : null,
+        city: isNewGroup ? city : null,
+        referrals,
+        contact_email: contactEmail,
+        status: "approved", // demo only; a real app would start at "pending"
+      })
+      .then(({ error }) => {
+        if (error)
+          console.warn("Saving leader application failed:", error.message);
+      });
+  };
+
+  // Figma 6 Create: save the name, time and location (-> Figma 7).
+  const finishNewGroup = ({
+    name,
+    time,
+    location,
+  }: {
+    name: string;
+    time: string;
+    location: string;
+  }) => {
+    if (!leaderApplication) return;
+    const id = leaderApplication.groupId;
+
+    setCreatedGroups((prev) =>
+      prev.map((group) =>
+        group.id === id
+          ? buildNewGroup(
+              id,
+              name.trim(),
+              group.city,
+              time.trim(),
+              location.trim(),
+              group.leader,
+            )
+          : group,
+      ),
+    );
+    setLeaderApplication(null);
+    updateApplication(id, {
+      new_group_name: name.trim(),
+      group_time: time.trim(),
+      group_location: location.trim(),
+      status: "accepted",
+    });
+  };
+
+  // Figma 6 Delete: remove the new group everywhere.
+  const deleteNewGroup = () => {
+    if (!leaderApplication) return;
+    const id = leaderApplication.groupId;
+    setCreatedGroups((prev) => prev.filter((group) => group.id !== id));
+    setLedGroupIds((prev) => prev.filter((groupId) => groupId !== id));
+    setJoinedGroupIds((prev) => prev.filter((groupId) => groupId !== id));
+    setLeaderApplication(null);
+    updateApplication(id, { status: "deleted" });
+  };
+
+  // Figma 9 Accept -> Figma 10 (the card's badge turns into LEADER).
+  const acceptLeaderStatus = () => {
+    if (!leaderApplication) return;
+    const id = leaderApplication.groupId;
+    setLedGroupIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setLeaderApplication(null);
+    updateApplication(id, { status: "accepted" });
+  };
+
+  // Figma 9 Reject: they stay a member, and the banner goes away.
+  const rejectLeaderStatus = () => {
+    if (!leaderApplication) return;
+    const id = leaderApplication.groupId;
+    setLeaderApplication(null);
+    updateApplication(id, { status: "rejected" });
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
   };
@@ -155,6 +429,14 @@ export function UserProvider({ children }: { children: ReactNode }) {
         joinGroup,
         sentMessages,
         sendMessage,
+        leaderApplication,
+        ledGroupIds,
+        findGroup,
+        submitLeaderApplication,
+        finishNewGroup,
+        deleteNewGroup,
+        acceptLeaderStatus,
+        rejectLeaderStatus,
         signOut,
       }}>
       {children}
