@@ -1,0 +1,165 @@
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
+import { useState, useCallback } from "react";
+import { colors, layout, spacing, typography } from "@/constants/theme";
+import TopAppBar from "@/components/TopAppBar";
+import CommunityHeader from "@/components/CommunityHeader";
+import PostCard from "@/components/PostCard";
+import FilterChip from "@/components/FilterChip";
+import { getGroup } from "@/data/groups";
+import { getPostsByGroup } from "@/data/posts";
+
+const TOPIC_FILTERS = ["Paperwork", "Serving", "Fees", "Other"];
+
+export default function CommunityDetailScreen() {
+  const { id } = useLocalSearchParams();
+  const router = useRouter();
+  const communityId = Array.isArray(id) ? id[0] : id;
+  const group = getGroup(communityId);
+
+  const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
+  const [posts, setPosts] = useState(() => getPostsByGroup(group?.id || ""));
+
+  useFocusEffect(
+    useCallback(() => {
+      if (group) {
+        setPosts(getPostsByGroup(group.id));
+      }
+    }, [group])
+  );
+
+  if (!group) {
+    return (
+      <SafeAreaView style={styles.screen} edges={["top"]}>
+        <TopAppBar
+          title={typeof communityId === "string" ? communityId : "Community"}
+          onBack={() => router.back()}
+        />
+        <View style={styles.errorContainer}>
+          <Text>Community not found</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const filteredPosts =
+    selectedTopics.length === 0
+      ? posts
+      : posts.filter((post) => selectedTopics.includes(post.topic));
+
+  const handleTopicToggle = (topic: string) => {
+    setSelectedTopics((prev) =>
+      prev.includes(topic) ? prev.filter((t) => t !== topic) : [...prev, topic]
+    );
+  };
+
+  const handleNewPost = () => {
+    router.push({
+      pathname: "/community/new-post",
+      params: { id: group.id },
+    });
+  };
+
+  const renderPost = ({ item }: { item: typeof posts[0] }) => (
+    <PostCard post={item} onPress={() => {}} />
+  );
+
+  const renderEmptyState = () => (
+    <View style={styles.emptyStateContainer}>
+      <Text style={styles.emptyStateText}>Be the first to ask the community!</Text>
+      <Text style={styles.emptyStateSubtext}>Start a discussion and get help from others</Text>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <TopAppBar
+        title={`${group.name} · 7pm`}
+        onBack={() => router.back()}
+      />
+
+      <FlatList
+        data={filteredPosts}
+        renderItem={renderPost}
+        keyExtractor={(item) => item.id}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <CommunityHeader group={group} onNewPost={handleNewPost} />
+
+            {/* Topic filter chips */}
+            <View style={styles.filterSection}>
+              <FlatList
+                data={TOPIC_FILTERS}
+                renderItem={({ item }) => (
+                  <FilterChip
+                    label={item}
+                    selected={selectedTopics.includes(item)}
+                    onPress={() => handleTopicToggle(item)}
+                  />
+                )}
+                keyExtractor={(item) => item}
+                horizontal
+                scrollEnabled={true}
+                showsHorizontalScrollIndicator={false}
+                ItemSeparatorComponent={() => <View style={{ width: spacing.xs }} />}
+                contentContainerStyle={styles.filterChipsContent}
+              />
+            </View>
+          </View>
+        }
+        ListEmptyComponent={renderEmptyState}
+        contentContainerStyle={styles.listContent}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+        scrollIndicatorInsets={{ right: 1 }}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.white,
+  },
+  container: {
+    flex: 1,
+    backgroundColor: colors.white,
+  },
+  header: {
+    paddingVertical: spacing.lg,
+    gap: spacing.md,
+  },
+  filterSection: {
+    height: 36,
+  },
+  filterChipsContent: {
+    gap: spacing.xs,
+  },
+  listContent: {
+    paddingHorizontal: layout.screenPadding,
+    paddingVertical: spacing.md,
+  },
+  errorContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyStateContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: spacing.xl,
+    gap: spacing.md,
+  },
+  emptyStateText: {
+    ...typography.h3,
+    color: colors.ink,
+    textAlign: "center",
+  },
+  emptyStateSubtext: {
+    ...typography.bodySmall,
+    color: colors.slate,
+    textAlign: "center",
+  },
+});

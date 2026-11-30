@@ -12,6 +12,7 @@ export const colors = {
   butter: "#F4EDB6", // Warm/Butter
   duckYellow: "#F0D054", // Warm/Duck Yellow
   success: "#34B27B", // Feedback/Success
+  deepRed: "#E63946", // Feedback/Like
 };
 
 // Poppins weights loaded in src/app/_layout.tsx
