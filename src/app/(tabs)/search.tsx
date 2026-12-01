@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import FilterChip from "@/components/FilterChip";
@@ -16,7 +16,20 @@ const PLACEHOLDER_COUNT = 2;
 
 // S5 · Groups for you
 export default function GroupsForYouScreen() {
-  const { caseInfo } = useUser();
+  const { caseInfo, joinedGroupIds, ledGroupIds, joinGroup, leaveGroup } = useUser();
+
+  // Plus joins, minus leaves. Joined groups are saved in Supabase, so the
+  // button shows the right sign next time the app opens.
+  const toggleJoin = (groupId: string) => {
+    if (!joinedGroupIds.includes(groupId)) {
+      joinGroup(groupId);
+    } else if (ledGroupIds.includes(groupId)) {
+      // Leaving would leave the group without its leader.
+      Alert.alert("You lead this group", "Group leaders can't leave their own group.");
+    } else {
+      leaveGroup(groupId);
+    }
+  };
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
 
@@ -67,6 +80,8 @@ export default function GroupsForYouScreen() {
               key={group.id}
               group={group}
               onPress={() => router.push({ pathname: "/group/[id]", params: { id: group.id } })}
+              joined={joinedGroupIds.includes(group.id)}
+              onToggleJoin={() => toggleJoin(group.id)}
             />
           ))}
           {visibleGroups.length === 0 ? (

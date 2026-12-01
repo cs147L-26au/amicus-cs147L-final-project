@@ -8,10 +8,19 @@ type GroupPreviewCardProps = {
   // which stands in for groups that aren't part of the prototype yet.
   group?: Group;
   onPress?: () => void;
+  // The circle button on the right: plus to join, minus to leave.
+  joined?: boolean;
+  onToggleJoin?: () => void;
 };
 
-// Tappable group suggestion on "Groups for you". Opens Group details.
-export default function GroupPreviewCard({ group, onPress }: GroupPreviewCardProps) {
+// Group suggestion on "Groups for you". Tapping the card opens Group details;
+// tapping the circle joins or leaves the group right there.
+export default function GroupPreviewCard({
+  group,
+  onPress,
+  joined = false,
+  onToggleJoin,
+}: GroupPreviewCardProps) {
   let info;
   if (group) {
     info = (
@@ -60,7 +69,27 @@ export default function GroupPreviewCard({ group, onPress }: GroupPreviewCardPro
     >
       {thumbnail}
       {info}
-      <Icon name="chevron-right" size={20} color={colors.slate} />
+      {/* Plus (outlined) to join, minus (filled blue) once joined. Gray on placeholders. */}
+      <Pressable
+        onPress={onToggleJoin}
+        disabled={!group || !onToggleJoin}
+        hitSlop={8}
+        accessibilityRole={group ? "button" : undefined}
+        accessibilityLabel={group ? `${joined ? "Leave" : "Join"} ${group.name}` : undefined}
+        accessibilityState={{ selected: joined }}
+        style={({ pressed }) => [
+          styles.joinButton,
+          !group && styles.joinButtonPlaceholder,
+          joined && styles.joinButtonJoined,
+          pressed && styles.pressed,
+        ]}
+      >
+        <Icon
+          name={joined ? "minus" : "plus"}
+          size={18}
+          color={!group ? colors.border : joined ? colors.white : colors.amicusBlue}
+        />
+      </Pressable>
     </Pressable>
   );
 }
@@ -104,6 +133,22 @@ const styles = StyleSheet.create({
   meta: {
     ...typography.caption,
     color: colors.slate,
+  },
+  joinButton: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.full,
+    borderWidth: 1.5,
+    borderColor: colors.amicusBlue,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  joinButtonJoined: {
+    backgroundColor: colors.amicusBlue,
+  },
+  joinButtonPlaceholder: {
+    borderColor: colors.border,
   },
   placeholderLine: {
     width: 154,

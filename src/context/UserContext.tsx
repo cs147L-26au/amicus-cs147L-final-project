@@ -72,6 +72,7 @@ type UserContextValue = {
   setCaseInfo: (caseInfo: CaseInfo) => void;
   joinedGroupIds: string[];
   joinGroup: (groupId: string) => void;
+  leaveGroup: (groupId: string) => void;
   // Group chat (demo): messages you sent, by group id. Kept in memory only.
   sentMessages: Record<string, ChatMessage[]>;
   sendMessage: (groupId: string, text: string) => void;
@@ -251,6 +252,26 @@ export function UserProvider({ children }: { children: ReactNode }) {
       });
   };
 
+  const leaveGroup = (groupId: string) => {
+    setJoinedGroupIds((prev) => prev.filter((id) => id !== groupId));
+    if (!userId) return;
+    supabase
+      .from("group_members")
+      .delete()
+      .eq("user_id", userId)
+      .eq("group_id", groupId)
+      // Ask for the deleted rows back: if Supabase's security rules block the
+      // delete, there's no error, just nothing deleted.
+      .select()
+      .then(({ data, error }) => {
+        if (error) console.warn("Leaving group failed:", error.message);
+        else if (!data?.length)
+          console.warn(
+            "Leaving group didn't delete anything. Does group_members have a DELETE policy in Supabase?",
+          );
+      });
+  };
+
   // Demo chat: not saved to Supabase yet, so messages reset when the app closes.
   const sendMessage = (groupId: string, text: string) => {
     const message: ChatMessage = {
@@ -427,6 +448,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         setCaseInfo,
         joinedGroupIds,
         joinGroup,
+        leaveGroup,
         sentMessages,
         sendMessage,
         leaderApplication,
