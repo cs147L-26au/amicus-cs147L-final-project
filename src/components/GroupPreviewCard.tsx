@@ -8,7 +8,7 @@ type GroupPreviewCardProps = {
   // which stands in for groups that aren't part of the prototype yet.
   group?: Group;
   onPress?: () => void;
-  // The circle button on the right: plus to join, minus to leave.
+  // The circle button on the right: plus to join, check when joined.
   joined?: boolean;
   onToggleJoin?: () => void;
 };
@@ -69,7 +69,7 @@ export default function GroupPreviewCard({
     >
       {thumbnail}
       {info}
-      {/* Plus (outlined) to join, minus (filled blue) once joined. Gray on placeholders. */}
+      {/* Plus (outlined) to join, check (filled blue) once joined. Gray on placeholders. */}
       <Pressable
         onPress={onToggleJoin}
         disabled={!group || !onToggleJoin}
@@ -85,7 +85,7 @@ export default function GroupPreviewCard({
         ]}
       >
         <Icon
-          name={joined ? "minus" : "plus"}
+          name={joined ? "check" : "plus"}
           size={18}
           color={!group ? colors.border : joined ? colors.white : colors.amicusBlue}
         />
