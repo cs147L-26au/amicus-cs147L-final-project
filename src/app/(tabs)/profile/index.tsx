@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import {
   Alert,
   Pressable,
@@ -7,16 +8,39 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import Icon from "@/components/Icon";
+import MyPostCard from "@/components/MyPostCard";
 import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
-import { SAVED_POSTS } from "@/data/savedPosts";
+import type { Post } from "@/data/posts";
+import { fetchMyPosts } from "@/lib/communityPosts";
+import { fetchSavedPosts } from "@/lib/savedPosts";
 import { colors, radius, spacing, typography, layout } from "@/constants/theme";
 
-// Task 3 · Profile
+const countLabel = (count: number) =>
+  `${count} ${count === 1 ? "post" : "posts"}`;
+
+// Task 3 · D1 Profile
 export default function ProfileScreen() {
   const { username, signOut } = useUser();
+  const [savedCount, setSavedCount] = useState(0);
+  const [myPosts, setMyPosts] = useState<Post[]>([]);
+
+  // Reload every time Profile shows, so saving or unsaving elsewhere updates the count.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true; // ignore the answer if you already left the screen
+      Promise.all([fetchSavedPosts(), fetchMyPosts()]).then(([saved, mine]) => {
+        if (!active) return;
+        setSavedCount(saved.length);
+        setMyPosts(mine);
+      });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   // Ask first, then log out and go back to the Welcome screen.
   const handleLogOut = () => {
@@ -36,9 +60,11 @@ export default function ProfileScreen() {
   // If you open this tab without signing up first, show the Figma example name.
   const displayName = username || "flower64";
 
-  // Not tracked yet, so this starts at 0.
-  const sessionsAttended = 0;
-  const savedCount = SAVED_POSTS.length;
+  const openPost = (postId: string) =>
+    router.push({
+      pathname: "/profile/post/[id]",
+      params: { id: postId, from: "mine" },
+    });
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -62,27 +88,45 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
 
-        {/* Sessions attended + Saved, side by side */}
-        <View style={styles.cardRow}>
-          <View style={styles.card}>
-            <Text style={styles.cardCaption}>Sessions attended</Text>
-            <Text style={styles.cardNumber}>{sessionsAttended}</Text>
-          </View>
+        {/* Saved posts row → D2 */}
+        <Pressable
+          style={({ pressed }) => [styles.savedRow, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={`Saved posts, ${countLabel(savedCount)}`}
+          onPress={() => router.push("/profile/saved")}>
+          <Icon name="bookmark" color={colors.ink} />
+          <Text style={styles.savedTitle}>Saved posts</Text>
+          <Text style={styles.caption}>{countLabel(savedCount)}</Text>
+          <Icon name="chevron-right" size={20} color={colors.ink} />
+        </Pressable>
 
-          <Pressable
-            style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Saved"
-            onPress={() => router.push("/profile/saved")}>
-            <Icon name="bookmark" color={colors.ink} />
-            <Text style={styles.cardTitle}>Saved</Text>
-            <Text style={styles.cardCaption}>
-              {savedCount} {savedCount === 1 ? "post" : "posts"}
-            </Text>
-          </Pressable>
+        {/* Your posts */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Your posts</Text>
+          <Text style={styles.caption}>{countLabel(myPosts.length)}</Text>
         </View>
+        {myPosts.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            // Lets the cards scroll to the screen edges
+            style={styles.myPostsScroll}
+            contentContainerStyle={styles.myPosts}>
+            {myPosts.map((post) => (
+              <MyPostCard
+                key={post.id}
+                post={post}
+                onPress={() => openPost(post.id)}
+              />
+            ))}
+          </ScrollView>
+        ) : (
+          <Text style={styles.empty}>
+            Questions you post in Ask the Community show up here.
+          </Text>
+        )}
 
-        {/* Pushes the link below to the bottom of the screen, just above the footer */}
+        {/* Pushes the links below to the bottom of the screen, just above the footer */}
         <View style={styles.spacer} />
 
         <Pressable
@@ -106,7 +150,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   body: {
-    flexGrow: 1, // lets the spacer push the link to the bottom
+    flexGrow: 1, // lets the spacer push the links to the bottom
     gap: spacing.lg,
     paddingHorizontal: layout.screenPadding,
     paddingVertical: spacing.lg,
@@ -130,20 +174,30 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   editLabel: { ...typography.button, color: colors.amicusBlue },
-  cardRow: { flexDirection: "row", gap: spacing.md },
-  card: {
-    flex: 1, // each card takes half the row
-    minHeight: 84,
+  savedRow: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.xs,
-    padding: spacing.md,
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.cloud,
   },
-  cardCaption: { ...typography.caption, color: colors.slate },
-  cardNumber: { ...typography.h2, color: colors.ink },
-  cardTitle: { ...typography.button, color: colors.ink },
+  savedTitle: { ...typography.button, flex: 1, color: colors.ink },
+  caption: { ...typography.caption, color: colors.slate },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  sectionTitle: { ...typography.h4, color: colors.ink },
+  myPostsScroll: { marginHorizontal: -layout.screenPadding },
+  myPosts: {
+    gap: spacing.md,
+    paddingHorizontal: layout.screenPadding,
+    paddingBottom: spacing.sm, // room for the card shadow
+  },
+  empty: { ...typography.bodySmall, color: colors.slate },
   spacer: { flex: 1 },
   leaderLink: {
     ...typography.bodySmall,

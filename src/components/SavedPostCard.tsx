@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import TopicTag from "@/components/TopicTag";
 import {
   colors,
   radius,
@@ -6,46 +7,53 @@ import {
   spacing,
   typography,
 } from "@/constants/theme";
-import { SavedPost } from "@/data/savedPosts";
+import type { SavedPost } from "@/lib/savedPosts";
 
 type SavedPostCardProps = {
-  // Leave post out to draw the gray placeholder card from Figma.
-  post?: SavedPost;
+  width: number;
+  // Leave saved out to draw the gray placeholder card from Figma.
+  saved?: SavedPost;
   onPress?: () => void;
 };
 
-// One saved post on the Saved Posts screen: title, preview, and note to self.
-export default function SavedPostCard({ post, onPress }: SavedPostCardProps) {
-  if (!post) {
+// One card in the Saved Posts grid: topic, excerpt, and note to self.
+export default function SavedPostCard({
+  width,
+  saved,
+  onPress,
+}: SavedPostCardProps) {
+  if (!saved) {
     return (
-      <View style={[styles.card, styles.placeholderCard]}>
+      <View style={[styles.card, { width }]}>
         <View style={[styles.placeholderLine, { width: "75%", height: 10 }]} />
         <View style={[styles.placeholderLine, { width: "55%", height: 8 }]} />
         <View style={[styles.placeholderLine, { width: "85%", height: 8 }]} />
-        <View style={[styles.placeholderLine, { width: "70%", height: 8 }]} />
         <View style={[styles.placeholderLine, { width: "45%", height: 8 }]} />
       </View>
     );
   }
 
+  const { post, note } = saved;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Saved post: ${post.title}`}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <Text style={styles.title} numberOfLines={1}>
-        {post.title}
-      </Text>
-      <Text style={styles.preview} numberOfLines={3}>
-        {post.preview}
+      accessibilityLabel={`Saved post about ${post.topic}: ${post.content}`}
+      style={({ pressed }) => [
+        styles.card,
+        { width },
+        pressed && styles.pressed,
+      ]}>
+      <TopicTag label={post.topic} />
+      <Text style={styles.excerpt} numberOfLines={5}>
+        {post.content}
       </Text>
 
-      {post.note ? (
+      {note ? (
         <View style={styles.noteSection}>
           <Text style={styles.noteLabel}>Note to self</Text>
           <Text style={styles.note} numberOfLines={2}>
-            {post.note}
+            {note}
           </Text>
         </View>
       ) : null}
@@ -55,7 +63,6 @@ export default function SavedPostCard({ post, onPress }: SavedPostCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    width: 150,
     gap: spacing.sm,
     padding: spacing.md,
     borderWidth: 1,
@@ -64,20 +71,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     boxShadow: shadows.small,
   },
-  placeholderCard: {
-    width: 130,
-    minHeight: 96,
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-  title: {
-    ...typography.h4,
-    color: colors.ink,
-  },
-  preview: {
+  pressed: { opacity: 0.8 },
+  excerpt: {
     ...typography.caption,
-    color: colors.slate,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.ink,
   },
   noteSection: {
     gap: spacing.xs,
@@ -90,7 +89,8 @@ const styles = StyleSheet.create({
     color: colors.amicusBlue,
   },
   note: {
-    ...typography.bodySmall,
+    ...typography.caption,
+    fontSize: 12,
     color: colors.ink,
   },
   placeholderLine: {
