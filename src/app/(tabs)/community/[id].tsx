@@ -71,8 +71,15 @@ export default function CommunityDetailScreen() {
     });
   };
 
+  const handlePostPress = (postId: string) => {
+    router.push({
+      pathname: "/community/post/[id]",
+      params: { id: postId },
+    });
+  };
+
   const renderPost = ({ item }: { item: (typeof posts)[0] }) => (
-    <PostCard post={item} onPress={() => {}} />
+    <PostCard post={item} onPress={() => handlePostPress(item.id)} />
   );
 
   const renderEmptyState = () => (

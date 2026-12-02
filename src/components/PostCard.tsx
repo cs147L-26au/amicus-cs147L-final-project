@@ -104,7 +104,7 @@ export default function PostCard({
             <Icon
               name="like"
               size={18}
-              color={liked ? colors.deepRed : colors.slate}
+              color={liked ? colors.amicusBlue : colors.slate}
               filled={liked}
             />
             <Text style={[styles.reactionCount, liked && styles.likedText]}>
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     color: colors.slate,
   },
   likedText: {
-    color: colors.deepRed,
+    color: colors.amicusBlue,
     fontWeight: "600",
   },
   topicTag: {
