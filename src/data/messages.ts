@@ -1,15 +1,19 @@
-// Hard-coded chat messages from the Figma prototype (G2 · Group chat).
-// Later these can come from a Supabase "messages" table instead.
+// Starter chat messages from the Figma prototype (G2 · Group chat).
+// Real messages are saved in the Supabase "messages" table (see src/lib/useGroupMessages.ts).
 
 export type ChatMessage = {
   id: string;
   username: string;
   text: string;
+  createdAt?: string;
 };
 
 // The messages already in each group's chat when you open it. Takes the
 // current user's name so the welcome message greets them.
-export function getStarterMessages(groupId: string, username: string): ChatMessage[] {
+export function getStarterMessages(
+  groupId: string,
+  username: string,
+): ChatMessage[] {
   if (groupId === "palo-alto-divorce") {
     return [
       {

@@ -1,5 +1,7 @@
 import { ComponentRef, useRef, useState } from "react";
 import {
+  ActivityIndicator, // NEW
+  Alert, // NEW
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,13 +18,20 @@ import MessageComposer from "@/components/MessageComposer";
 import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
 import { getStarterMessages } from "@/data/messages";
+import { useGroupMessages } from "@/lib/useGroupMessages"; // NEW
 import { colors, spacing, typography, layout } from "@/constants/theme";
 
-// G2 · Group chat (demo: messages aren't saved to Supabase yet)
+// G2 · Group chat. Messages are saved in Supabase and arrive live.
 export default function GroupChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { username, sentMessages, sendMessage, findGroup } = useUser();
+  const { username, findGroup } = useUser();
   const group = findGroup(id);
+  // NEW: saved messages for this group (hooks must run before the early return below)
+  const {
+    messages: savedMessages,
+    loading,
+    sendMessage,
+  } = useGroupMessages(group?.id);
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -39,17 +48,22 @@ export default function GroupChatScreen() {
   const myName = username || "flower64";
   const messages = [
     ...getStarterMessages(group.id, myName),
-    ...(sentMessages[group.id] ?? []),
+    ...savedMessages, // NEW
   ];
 
   // Title from Figma: "Palo Alto Divorce · 7pm". The time is the first word of "7pm Tuesdays".
   const time = group.scheduleShort.split(" ")[0];
 
-  const handleSend = () => {
+  // NEW: clear the box right away; if sending fails, put the text back.
+  const handleSend = async () => {
     const text = draft.trim();
     if (!text) return;
-    sendMessage(group.id, text);
     setDraft("");
+    const sent = await sendMessage(text);
+    if (!sent) {
+      setDraft(text);
+      Alert.alert("Message not sent", "Check your connection and try again.");
+    }
   };
 
   return (
@@ -96,6 +110,8 @@ export default function GroupChatScreen() {
               />
             );
           })}
+          {/* NEW: small spinner while saved messages load */}
+          {loading ? <ActivityIndicator color={colors.slate} /> : null}
         </ScrollView>
 
         <View style={styles.composer}>

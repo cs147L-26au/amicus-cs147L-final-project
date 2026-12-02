@@ -8,7 +8,8 @@ import CommunityHeader from "@/components/CommunityHeader";
 import PostCard from "@/components/PostCard";
 import FilterChip from "@/components/FilterChip";
 import { getGroup } from "@/data/groups";
-import { getPostsByGroup } from "@/data/posts";
+import { getPostsByGroup, type Post } from "@/data/posts";
+import { fetchPosts } from "@/lib/communityPosts";
 
 const TOPIC_FILTERS = ["Paperwork", "Serving", "Fees", "Other"];
 
@@ -19,14 +20,23 @@ export default function CommunityDetailScreen() {
   const group = getGroup(communityId);
 
   const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
-  const [posts, setPosts] = useState(() => getPostsByGroup(group?.id || ""));
+  const [posts, setPosts] = useState<Post[]>(() =>
+    getPostsByGroup(group?.id || ""),
+  );
 
+  // Every time this screen shows (including coming back from New Post),
+  // load the saved posts from Supabase. Sample posts, if any, go after them.
   useFocusEffect(
     useCallback(() => {
-      if (group) {
-        setPosts(getPostsByGroup(group.id));
-      }
-    }, [group])
+      if (!group) return;
+      let active = true; // ignore the answer if you already left the screen
+      fetchPosts(group.id).then((saved) => {
+        if (active) setPosts([...saved, ...getPostsByGroup(group.id)]);
+      });
+      return () => {
+        active = false;
+      };
+    }, [group]),
   );
 
   if (!group) {
@@ -50,7 +60,7 @@ export default function CommunityDetailScreen() {
 
   const handleTopicToggle = (topic: string) => {
     setSelectedTopics((prev) =>
-      prev.includes(topic) ? prev.filter((t) => t !== topic) : [...prev, topic]
+      prev.includes(topic) ? prev.filter((t) => t !== topic) : [...prev, topic],
     );
   };
 
@@ -61,23 +71,24 @@ export default function CommunityDetailScreen() {
     });
   };
 
-  const renderPost = ({ item }: { item: typeof posts[0] }) => (
+  const renderPost = ({ item }: { item: (typeof posts)[0] }) => (
     <PostCard post={item} onPress={() => {}} />
   );
 
   const renderEmptyState = () => (
     <View style={styles.emptyStateContainer}>
-      <Text style={styles.emptyStateText}>Be the first to ask the community!</Text>
-      <Text style={styles.emptyStateSubtext}>Start a discussion and get help from others</Text>
+      <Text style={styles.emptyStateText}>
+        Be the first to ask the community!
+      </Text>
+      <Text style={styles.emptyStateSubtext}>
+        Start a discussion and get help from others
+      </Text>
     </View>
   );
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <TopAppBar
-        title={`${group.name} · 7pm`}
-        onBack={() => router.back()}
-      />
+      <TopAppBar title={`${group.name} · 7pm`} onBack={() => router.back()} />
 
       <FlatList
         data={filteredPosts}
@@ -102,7 +113,9 @@ export default function CommunityDetailScreen() {
                 horizontal
                 scrollEnabled={true}
                 showsHorizontalScrollIndicator={false}
-                ItemSeparatorComponent={() => <View style={{ width: spacing.xs }} />}
+                ItemSeparatorComponent={() => (
+                  <View style={{ width: spacing.xs }} />
+                )}
                 contentContainerStyle={styles.filterChipsContent}
               />
             </View>

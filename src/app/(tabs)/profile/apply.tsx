@@ -110,7 +110,6 @@ export default function ApplicationScreen() {
                 onChangeText={setCity}
                 placeholder="Palo Alto"
               />
-              submitLeader{" "}
               <InputField
                 label="Name of group"
                 value={groupName}

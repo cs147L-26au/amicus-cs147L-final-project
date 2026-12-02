@@ -1,7 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useState } from "react";
-import { colors, radius, shadows, spacing, typography } from "@/constants/theme";
+import {
+  colors,
+  radius,
+  shadows,
+  spacing,
+  typography,
+} from "@/constants/theme";
 import Icon from "@/components/Icon";
+import { setPostLiked } from "@/lib/communityPosts";
 import { Post } from "@/data/posts";
 
 type PostCardProps = {
@@ -10,7 +17,11 @@ type PostCardProps = {
   isHighlighted?: boolean;
 };
 
-export default function PostCard({ post, onPress, isHighlighted }: PostCardProps) {
+export default function PostCard({
+  post,
+  onPress,
+  isHighlighted,
+}: PostCardProps) {
   const [liked, setLiked] = useState(post.liked ?? false);
   const [bookmarked, setBookmarked] = useState(false);
   const [likeCount, setLikeCount] = useState(post.likes);
@@ -19,8 +30,11 @@ export default function PostCard({ post, onPress, isHighlighted }: PostCardProps
 
   const handleLike = (e: any) => {
     e.stopPropagation();
-    setLiked(!liked);
-    setLikeCount(liked ? likeCount - 1 : likeCount + 1);
+    const nowLiked = !liked;
+    // Update the heart right away, then save in the background.
+    setLiked(nowLiked);
+    setLikeCount(nowLiked ? likeCount + 1 : likeCount - 1);
+    setPostLiked(post.id, nowLiked);
   };
 
   const handleBookmark = (e: any) => {
@@ -42,8 +56,7 @@ export default function PostCard({ post, onPress, isHighlighted }: PostCardProps
         styles.card,
         isHighlighted && styles.cardHighlighted,
         pressed && styles.pressed,
-      ]}
-    >
+      ]}>
       {/* Header with author info */}
       <View style={styles.header}>
         <View style={styles.avatar}>
@@ -57,8 +70,7 @@ export default function PostCard({ post, onPress, isHighlighted }: PostCardProps
           style={styles.bookmarkButton}
           onPress={handleBookmark}
           accessibilityRole="button"
-          accessibilityLabel={`${bookmarked ? "Remove" : "Save"} post`}
-        >
+          accessibilityLabel={`${bookmarked ? "Remove" : "Save"} post`}>
           <Icon
             name="bookmark"
             size={24}
@@ -83,8 +95,7 @@ export default function PostCard({ post, onPress, isHighlighted }: PostCardProps
               pressed && styles.reactionPressed,
             ]}
             accessibilityRole="button"
-            accessibilityLabel={`Like post, ${likeCount} likes`}
-          >
+            accessibilityLabel={`Like post, ${likeCount} likes`}>
             <Icon
               name="like"
               size={18}
@@ -102,8 +113,7 @@ export default function PostCard({ post, onPress, isHighlighted }: PostCardProps
               pressed && styles.reactionPressed,
             ]}
             accessibilityRole="button"
-            accessibilityLabel={`Comment on post, ${post.comments} comments`}
-          >
+            accessibilityLabel={`Comment on post, ${post.comments} comments`}>
             <Icon name="comment" size={18} color={colors.slate} />
             <Text style={styles.reactionCount}>{post.comments}</Text>
           </Pressable>

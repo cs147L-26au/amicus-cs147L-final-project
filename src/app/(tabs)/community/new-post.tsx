@@ -1,4 +1,11 @@
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -7,7 +14,7 @@ import TopAppBar from "@/components/TopAppBar";
 import Button from "@/components/Button";
 import FilterChip from "@/components/FilterChip";
 import { getGroup } from "@/data/groups";
-import { addPost, type Post } from "@/data/posts";
+import { createPost } from "@/lib/communityPosts";
 import { useUser } from "@/context/UserContext";
 
 const TOPIC_OPTIONS = ["Paperwork", "Serving", "Fees", "Other"];
@@ -52,40 +59,21 @@ export default function NewPostScreen() {
     }
 
     setIsLoading(true);
-    try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 500));
+    const saved = await createPost(group.id, content.trim(), selectedTopic);
+    setIsLoading(false);
 
-      // Create new post
-      const newPost: Post = {
-        id: `post-${Date.now()}`,
-        authorId: `user-${username}`,
-        authorName: username || "flower64",
-        groupId: group.id,
-        groupName: group.name,
-        content,
-        topic: selectedTopic,
-        timestamp: new Date(),
-        likes: 0,
-        comments: 0,
-      };
-
-      // Add post to data
-      addPost(newPost);
-
-      // Navigate back to community detail
-      router.back();
-    } finally {
-      setIsLoading(false);
+    if (!saved) {
+      setError("Your post didn't send. Check your connection and try again.");
+      return;
     }
+
+    // Back to the community, which reloads and shows your post at the top.
+    router.back();
   };
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <TopAppBar
-        title={group.name}
-        onBack={() => router.back()}
-      />
+      <TopAppBar title={group.name} onBack={() => router.back()} />
 
       <FlatList
         data={[]}
@@ -130,7 +118,9 @@ export default function NewPostScreen() {
                   horizontal
                   scrollEnabled={true}
                   showsHorizontalScrollIndicator={false}
-                  ItemSeparatorComponent={() => <View style={{ width: spacing.xs }} />}
+                  ItemSeparatorComponent={() => (
+                    <View style={{ width: spacing.xs }} />
+                  )}
                   contentContainerStyle={styles.topicChipsContent}
                 />
               </View>
@@ -152,11 +142,7 @@ export default function NewPostScreen() {
             <View style={styles.spacer} />
 
             {/* Post button */}
-            <Button
-              label="Post"
-              onPress={handlePost}
-              disabled={isLoading}
-            />
+            <Button label="Post" onPress={handlePost} disabled={isLoading} />
           </View>
         }
         scrollEnabled={false}
