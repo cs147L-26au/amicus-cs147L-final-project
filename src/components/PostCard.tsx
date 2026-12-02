@@ -10,6 +10,7 @@ import {
 import Icon from "@/components/Icon";
 import { setPostLiked } from "@/lib/communityPosts";
 import { Post } from "@/data/posts";
+import { setPostSaved } from "@/lib/savedPosts";
 
 type PostCardProps = {
   post: Post;
@@ -23,7 +24,7 @@ export default function PostCard({
   isHighlighted,
 }: PostCardProps) {
   const [liked, setLiked] = useState(post.liked ?? false);
-  const [bookmarked, setBookmarked] = useState(false);
+  const [bookmarked, setBookmarked] = useState(post.saved ?? false);
   const [likeCount, setLikeCount] = useState(post.likes);
 
   const timeAgo = getTimeAgo(post.timestamp);
@@ -39,7 +40,11 @@ export default function PostCard({
 
   const handleBookmark = (e: any) => {
     e.stopPropagation();
-    setBookmarked(!bookmarked);
+    const nowSaved = !bookmarked;
+    setBookmarked(nowSaved);
+    setPostSaved(post.id, nowSaved).then((ok) => {
+      if (!ok) setBookmarked(!nowSaved);
+    });
   };
 
   const handleComment = (e: any) => {

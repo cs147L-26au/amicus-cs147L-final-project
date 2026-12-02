@@ -13,6 +13,7 @@ export type Post = {
   likes: number;
   comments: number;
   liked?: boolean;
+  saved?: boolean;
 };
 
 const SAMPLE_POSTS: Post[] = [

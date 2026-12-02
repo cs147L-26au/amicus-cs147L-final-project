@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Image, Linking, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Image,
+  Linking,
+  PanResponder,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SvgUri } from "react-native-svg";
 import axios from "axios";
@@ -10,9 +20,15 @@ import InfoRow from "@/components/InfoRow";
 import JoinedNotification from "@/components/JoinedNotification";
 import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
-import { getGroup } from "@/data/groups";
 import { colors, radius, spacing, typography, layout } from "@/constants/theme";
-import { Coordinates, getMapTiles, getMarkerOffset, MAP_TILE_SIZE, MAP_ZOOM, panMap } from "@/utils/mapTiles";
+import {
+  Coordinates,
+  getMapTiles,
+  getMarkerOffset,
+  MAP_TILE_SIZE,
+  MAP_ZOOM,
+  panMap,
+} from "@/utils/mapTiles";
 
 type GeocodingResponse = {
   features: { center: [number, number] }[];
@@ -51,7 +67,14 @@ function GroupMap({
         onDragChange(true);
       },
       onPanResponderMove: (_, gesture) => {
-        setCenter(panMap(dragStart.current.center, dragStart.current.zoom, gesture.dx, gesture.dy));
+        setCenter(
+          panMap(
+            dragStart.current.center,
+            dragStart.current.zoom,
+            gesture.dx,
+            gesture.dy,
+          ),
+        );
       },
       onPanResponderRelease: () => onDragChange(false),
       onPanResponderTerminate: () => onDragChange(false),
@@ -60,9 +83,10 @@ function GroupMap({
   ).current;
   useEffect(() => () => onDragChange(false), [onDragChange]);
   const apiKey = encodeURIComponent(mapTilerApiKey ?? "");
-  const tiles = size.width && size.height
-    ? getMapTiles(center, size.width, size.height, zoom)
-    : [];
+  const tiles =
+    size.width && size.height
+      ? getMapTiles(center, size.width, size.height, zoom)
+      : [];
   const markerOffset = getMarkerOffset(center, coordinates, zoom);
   const openAttribution = (url: string) => {
     Linking.openURL(url).catch(() => {
@@ -76,15 +100,13 @@ function GroupMap({
       onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout;
         setSize({ width, height });
-      }}
-    >
+      }}>
       <View
         style={StyleSheet.absoluteFill}
         {...panResponder.panHandlers}
         accessible
         accessibilityLabel={`Map of ${location}`}
-        accessibilityHint="Drag to move the map. Use the buttons to zoom."
-      >
+        accessibilityHint="Drag to move the map. Use the buttons to zoom.">
         {tiles.map((tile) => (
           <Image
             key={`${zoom}:${tile.id}`}
@@ -103,9 +125,14 @@ function GroupMap({
           />
         ))}
         <View
-          style={[styles.mapPin, { left: size.width / 2 + markerOffset.x - 16, top: size.height / 2 + markerOffset.y - 30 }]}
-          pointerEvents="none"
-        >
+          style={[
+            styles.mapPin,
+            {
+              left: size.width / 2 + markerOffset.x - 16,
+              top: size.height / 2 + markerOffset.y - 30,
+            },
+          ]}
+          pointerEvents="none">
           <Icon name="pin" size={32} color={colors.amicusBlue} filled />
         </View>
       </View>
@@ -116,8 +143,7 @@ function GroupMap({
           accessibilityLabel="Zoom in"
           accessibilityState={{ disabled: zoom >= maxZoom }}
           disabled={zoom >= maxZoom}
-          onPress={() => setZoom((value) => Math.min(maxZoom, value + 1))}
-        >
+          onPress={() => setZoom((value) => Math.min(maxZoom, value + 1))}>
           <Text style={styles.mapZoomText}>+</Text>
         </Pressable>
         <Pressable
@@ -126,8 +152,7 @@ function GroupMap({
           accessibilityLabel="Zoom out"
           accessibilityState={{ disabled: zoom <= minZoom }}
           disabled={zoom <= minZoom}
-          onPress={() => setZoom((value) => Math.max(minZoom, value - 1))}
-        >
+          onPress={() => setZoom((value) => Math.max(minZoom, value - 1))}>
           <Text style={styles.mapZoomText}>−</Text>
         </Pressable>
       </View>
@@ -135,8 +160,7 @@ function GroupMap({
         <Pressable
           onPress={() => openAttribution("https://www.maptiler.com/")}
           accessibilityRole="link"
-          accessibilityLabel="MapTiler"
-        >
+          accessibilityLabel="MapTiler">
           <SvgUri
             width={67}
             height={20}
@@ -145,18 +169,28 @@ function GroupMap({
           />
         </Pressable>
         <Text style={styles.mapCreditText}>
-          <Text onPress={() => openAttribution("https://www.maptiler.com/copyright/")} accessibilityRole="link">
+          <Text
+            onPress={() =>
+              openAttribution("https://www.maptiler.com/copyright/")
+            }
+            accessibilityRole="link">
             © MapTiler
           </Text>
           {"  "}
-          <Text onPress={() => openAttribution("https://www.openstreetmap.org/copyright")} accessibilityRole="link">
+          <Text
+            onPress={() =>
+              openAttribution("https://www.openstreetmap.org/copyright")
+            }
+            accessibilityRole="link">
             © OpenStreetMap contributors
           </Text>
         </Text>
       </View>
       {mapError && (
         <View style={styles.mapMessage}>
-          <Text style={styles.mapUnavailable}>Map unavailable. Could not load the map.</Text>
+          <Text style={styles.mapUnavailable}>
+            Map unavailable. Could not load the map.
+          </Text>
         </View>
       )}
     </View>
@@ -168,9 +202,9 @@ function GroupMap({
 // turns into "Joined" and a notification slides in at the top.
 export default function GroupDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { joinedGroupIds, joinGroup } = useUser();
+  const { joinedGroupIds, joinGroup, findGroup } = useUser();
   const [showNotification, setShowNotification] = useState(false);
-  const group = getGroup(id);
+  const group = findGroup(id);
   const [geocodingResult, setGeocodingResult] =
     useState<GeocodingResult | null>(null);
   const [mapDragging, setMapDragging] = useState(false);
@@ -222,7 +256,9 @@ export default function GroupDetailsScreen() {
         });
       } catch (error) {
         if (!controller.signal.aborted) {
-          const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+          const status = axios.isAxiosError(error)
+            ? error.response?.status
+            : undefined;
           setGeocodingResult({
             address: currentAddress,
             error: status
@@ -257,7 +293,9 @@ export default function GroupDetailsScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <TopAppBar title="Group details" />
-      <ScrollView contentContainerStyle={styles.body} scrollEnabled={!mapDragging}>
+      <ScrollView
+        contentContainerStyle={styles.body}
+        scrollEnabled={!mapDragging}>
         <Image
           source={group.photo}
           style={styles.photo}

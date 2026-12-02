@@ -3,7 +3,7 @@ import { getGroup } from "@/data/groups";
 import type { Post } from "@/data/posts";
 
 // One row of the Supabase "posts" table, plus its like count.
-type PostRow = {
+export type PostRow = {
   id: number;
   user_id: string;
   username: string;
@@ -14,30 +14,67 @@ type PostRow = {
   post_likes: { count: number }[];
 };
 
-const COLUMNS =
+export const COLUMNS =
   "id, user_id, username, group_id, content, topic, created_at, post_likes(count)";
 
-const toPost = (row: PostRow, likedIds: Set<number>): Post => ({
+export const toPost = (
+  row: PostRow,
+  likedIds: Set<number> = new Set(),
+  savedIds: Set<number> = new Set(),
+): Post => ({
   id: String(row.id),
   authorId: row.user_id,
   authorName: row.username,
   groupId: row.group_id,
-  groupName: getGroup(row.group_id)?.name ?? "",
+  groupName: getGroup(row.group_id)?.name ?? row.group_id,
   content: row.content,
   topic: row.topic,
   timestamp: new Date(row.created_at),
   likes: row.post_likes[0]?.count ?? 0,
   comments: 0, // comments aren't built yet
   liked: likedIds.has(row.id),
+  saved: savedIds.has(row.id),
 });
 
 // The logged-in user's id (read from the saved login, no network call).
-async function getMyUserId() {
+export async function getMyUserId() {
   const { data } = await supabase.auth.getSession();
   return data.session?.user.id;
 }
 
-// A community's posts, newest first, with like counts and which ones you liked.
+// Which of these posts did I like (post_likes) or save (saved_posts)?
+async function myPostIds(
+  table: "post_likes" | "saved_posts",
+  postIds: number[],
+): Promise<Set<number>> {
+  const ids = new Set<number>();
+  const userId = await getMyUserId();
+  if (!userId || postIds.length === 0) return ids;
+  const { data } = await supabase
+    .from(table)
+    .select("post_id")
+    .eq("user_id", userId)
+    .in("post_id", postIds);
+  (data ?? []).forEach((row: { post_id: number }) => ids.add(row.post_id));
+  return ids;
+}
+
+export const fetchLikedIds = (postIds: number[]) =>
+  myPostIds("post_likes", postIds);
+export const fetchSavedIds = (postIds: number[]) =>
+  myPostIds("saved_posts", postIds);
+
+// Turns rows into Posts, with your likes and saves filled in.
+async function rowsToPosts(rows: PostRow[]): Promise<Post[]> {
+  const ids = rows.map((row) => row.id);
+  const [likedIds, savedIds] = await Promise.all([
+    fetchLikedIds(ids),
+    fetchSavedIds(ids),
+  ]);
+  return rows.map((row) => toPost(row, likedIds, savedIds));
+}
+
+// A community's posts, newest first.
 export async function fetchPosts(groupId: string): Promise<Post[]> {
   const { data, error } = await supabase
     .from("posts")
@@ -49,24 +86,39 @@ export async function fetchPosts(groupId: string): Promise<Post[]> {
     console.warn("Loading posts failed:", error.message);
     return [];
   }
-  const rows = (data ?? []) as unknown as PostRow[];
+  return rowsToPosts((data ?? []) as unknown as PostRow[]);
+}
 
-  // Which of these posts did I like?
-  const likedIds = new Set<number>();
+// Posts you wrote, in any community (Profile → Your posts).
+export async function fetchMyPosts(): Promise<Post[]> {
   const userId = await getMyUserId();
-  if (userId && rows.length > 0) {
-    const { data: likes } = await supabase
-      .from("post_likes")
-      .select("post_id")
-      .eq("user_id", userId)
-      .in(
-        "post_id",
-        rows.map((row) => row.id),
-      );
-    (likes ?? []).forEach((like) => likedIds.add(like.post_id));
+  if (!userId) return [];
+  const { data, error } = await supabase
+    .from("posts")
+    .select(COLUMNS)
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) {
+    console.warn("Loading your posts failed:", error.message);
+    return [];
   }
+  return rowsToPosts((data ?? []) as unknown as PostRow[]);
+}
 
-  return rows.map((row) => toPost(row, likedIds));
+// One post, for the full post screen. null if it was deleted.
+export async function fetchPost(postId: string): Promise<Post | null> {
+  const id = Number(postId);
+  if (!Number.isInteger(id)) return null; // sample posts aren't in Supabase
+  const { data, error } = await supabase
+    .from("posts")
+    .select(COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) console.warn("Loading post failed:", error.message);
+  if (!data) return null;
+  const [post] = await rowsToPosts([data as unknown as PostRow]);
+  return post;
 }
 
 // Saves a new post. Returns false if it didn't save.
