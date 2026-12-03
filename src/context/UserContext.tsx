@@ -79,6 +79,10 @@ type UserContextValue = {
   // Group chat (demo): messages you sent, by group id. Kept in memory only.
   sentMessages: Record<string, ChatMessage[]>;
   sendMessage: (groupId: string, text: string) => void;
+  // Channel icons people picked on Channel info, by "groupId/channelId".
+  // Kept in memory only, so they reset when the app closes.
+  channelIcons: Record<string, string>;
+  setChannelIcon: (groupId: string, channelId: string, icon: string) => void;
   // Group leader (Task 4). Saved in the Supabase "leader_applications" table.
   leaderApplication: LeaderApplication | null;
   ledGroupIds: string[];
@@ -113,6 +117,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [sentMessages, setSentMessages] = useState<
     Record<string, ChatMessage[]>
   >({});
+  const [channelIcons, setChannelIcons] = useState<Record<string, string>>(
+    {},
+  );
   const [leaderApplication, setLeaderApplication] =
     useState<LeaderApplication | null>(null);
   const [ledGroupIds, setLedGroupIds] = useState<string[]>([]);
@@ -340,6 +347,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const setChannelIcon = (groupId: string, channelId: string, icon: string) => {
+    setChannelIcons((prev) => ({ ...prev, [`${groupId}/${channelId}`]: icon }));
+  };
+
   // Looks in the built-in groups first, then the groups this person created.
   const findGroup = (groupId: string | undefined) =>
     GROUPS.find((group) => group.id === groupId) ??
@@ -509,6 +520,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
         leaveGroup,
         sentMessages,
         sendMessage,
+        channelIcons,
+        setChannelIcon,
         leaderApplication,
         ledGroupIds,
         findGroup,

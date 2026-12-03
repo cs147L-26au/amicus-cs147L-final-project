@@ -4,7 +4,11 @@ import { useRouter } from "expo-router";
 import { colors, layout, radius, shadows, spacing, typography } from "@/constants/theme";
 import TopAppBar from "@/components/TopAppBar";
 import Icon, { IconName } from "@/components/Icon";
-import { getCommunitiesForCaseType } from "@/data/communities";
+import {
+  getMyCommunities,
+  getMyGroupIdsInCommunity,
+  type Community as CommunityData,
+} from "@/data/communities";
 import { useUser } from "@/context/UserContext";
 
 type Community = {
@@ -14,30 +18,39 @@ type Community = {
   color: string;
   memberCount: number;
   description: string;
+  myGroupsText: string; // "Includes your group: Palo Alto Divorce"
 };
 
-// The card data for one of the communities in src/data/communities.ts
-const toCard = (community: ReturnType<typeof getCommunitiesForCaseType>[number]): Community => ({
-  id: community.id,
-  name: community.name,
-  icon: community.icon,
-  color: "#F4EDB6", // Warm/Butter
-  memberCount: community.memberCount,
-  description: community.description,
-});
+// The card data for one of the communities in src/data/communities.ts.
+// myGroups = names of your joined groups that belong to this community.
+const toCard = (community: CommunityData, myGroups: string[]): Community => {
+  let myGroupsText = "You haven't joined a local group here yet";
+  if (myGroups.length === 1) myGroupsText = `Includes your group: ${myGroups[0]}`;
+  else if (myGroups.length > 1) myGroupsText = `Includes your groups: ${myGroups.join(" · ")}`;
+  return {
+    id: community.id,
+    name: community.name,
+    icon: community.icon,
+    color: "#F4EDB6", // Warm/Butter
+    memberCount: community.memberCount,
+    description: community.description,
+    myGroupsText,
+  };
+};
 
 export default function AskTheCommunityScreen() {
   const router = useRouter();
-  const { caseInfo, joinedGroupIds, findGroup } = useUser();
-  // Names of the local groups you've joined (same list as Home)
-  const myGroups = joinedGroupIds
-    .map((groupId) => findGroup(groupId)?.name)
-    .filter((name): name is string => Boolean(name));
-  let myGroupsText = "You haven't joined a local group yet";
-  if (myGroups.length === 1) myGroupsText = `Includes your group: ${myGroups[0]}`;
-  else if (myGroups.length > 1) myGroupsText = `Includes your groups: ${myGroups.join(" · ")}`;
-  // Only the community for the case type picked at sign-up (or California General).
-  const communities = getCommunitiesForCaseType(caseInfo?.caseType).map(toCard);
+  const { joinedGroupIds, findGroup } = useUser();
+  // The community of each group you've joined, plus California General
+  // (same joined list as Home), so this updates when you join or leave a group.
+  const communities = getMyCommunities(joinedGroupIds).map(
+    (community) => {
+      const myGroups = getMyGroupIdsInCommunity(community, joinedGroupIds)
+        .map((groupId) => findGroup(groupId)?.name)
+        .filter((name): name is string => Boolean(name));
+      return toCard(community, myGroups);
+    },
+  );
 
   const handleCommunityPress = (communityId: string) => {
     router.push({
@@ -74,7 +87,7 @@ export default function AskTheCommunityScreen() {
       {/* The in-person groups you've joined */}
       <View style={styles.localGroups}>
         <Icon name="pin" size={16} color={colors.slate} />
-        <Text style={styles.localGroupsText}>{myGroupsText}</Text>
+        <Text style={styles.localGroupsText}>{item.myGroupsText}</Text>
       </View>
     </Pressable>
   );
@@ -99,6 +112,7 @@ export default function AskTheCommunityScreen() {
             <FlatList
               data={communities}
               renderItem={renderCommunity}
+              extraData={joinedGroupIds} // re-draw when you join or leave a group
               keyExtractor={(item) => item.id}
               scrollEnabled={false}
               ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}

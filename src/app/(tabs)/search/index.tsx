@@ -124,7 +124,7 @@ export default function GroupsForYouScreen() {
               group={group}
               onPress={() =>
                 router.push({
-                  pathname: "/group/[id]",
+                  pathname: "/search/group/[id]",
                   params: { id: group.id },
                 })
               }

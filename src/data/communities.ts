@@ -13,9 +13,9 @@ export type Community = {
   memberCount: number; // shown as "1,240 members statewide"
   icon: IconName; // shown on the Ask the Community list
   description: string; // one line on the Ask the Community card
-  localGroupIds: string[]; // the in-person groups (src/data/groups.ts) in this community
-  // Case types from sign-up (src/data/caseOptions.ts) that put you in this community.
-  caseTypes: string[];
+  // The in-person groups (src/data/groups.ts) in this community. Joining one
+  // of them adds you to the community.
+  localGroupIds: string[];
 };
 
 export const COMMUNITIES: Community[] = [
@@ -27,7 +27,6 @@ export const COMMUNITIES: Community[] = [
     description:
       "California divorce discussion. Ask questions, share what you've learned. Not legal advice.",
     localGroupIds: ["palo-alto-divorce", "mountain-view-divorce"],
-    caseTypes: ["Family Law"], // as in Figma: flower64 picks Family Law
   },
   {
     id: "california-family-law",
@@ -35,11 +34,11 @@ export const COMMUNITIES: Community[] = [
     memberCount: 860,
     icon: "family",
     description: "Custody, child support, and visitation questions.",
-    localGroupIds: ["san-jose-family-law"],
-    caseTypes: ["Custody"],
+    // Divorce is family law too, so the divorce groups are in here as well.
+    localGroupIds: ["san-jose-family-law", "palo-alto-divorce", "mountain-view-divorce"],
   },
-  // For every case type without its own community yet
-  // (Small claims, Housing and eviction, Not sure yet).
+  // Everyone is in this one, even before joining a group. Keep it last so it
+  // shows at the bottom of the list.
   {
     id: "california-general",
     name: "California General",
@@ -47,7 +46,6 @@ export const COMMUNITIES: Community[] = [
     icon: "community",
     description: "Questions about any legal case, from small claims to housing.",
     localGroupIds: [],
-    caseTypes: [],
   },
 ];
 
@@ -57,12 +55,26 @@ export function getCommunity(id: string | undefined): Community | undefined {
   return COMMUNITIES.find((community) => community.id === id);
 }
 
-// The communities you're added to for your case type. Falls back to
-// California General if your case type has none (or you haven't picked one).
-export function getCommunitiesForCaseType(caseType: string | undefined): Community[] {
-  const matches = COMMUNITIES.filter(
-    (community) => caseType !== undefined && community.caseTypes.includes(caseType),
+// The communities you're in: the community of every local group you've
+// joined, plus California General (always included, last).
+export function getMyCommunities(joinedGroupIds: string[]): Community[] {
+  return COMMUNITIES.filter(
+    (community) =>
+      community.id === GENERAL_ID ||
+      community.localGroupIds.some((groupId) => joinedGroupIds.includes(groupId)),
   );
-  if (matches.length > 0) return matches;
-  return COMMUNITIES.filter((community) => community.id === GENERAL_ID);
+}
+
+// Which of your joined groups belong to this community. California General
+// takes the groups that aren't in any other community (like a group you started).
+export function getMyGroupIdsInCommunity(
+  community: Community,
+  joinedGroupIds: string[],
+): string[] {
+  if (community.id === GENERAL_ID) {
+    return joinedGroupIds.filter(
+      (groupId) => !COMMUNITIES.some((c) => c.localGroupIds.includes(groupId)),
+    );
+  }
+  return joinedGroupIds.filter((groupId) => community.localGroupIds.includes(groupId));
 }

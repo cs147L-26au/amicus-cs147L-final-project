@@ -101,6 +101,11 @@ const ICONS = {
     },
   ],
   close: [{ d: "M18 6L6 18" }, { d: "M6 6L18 18" }],
+  // Locked group tabs before you join (Figma: Group Tabs, Joined=No)
+  lock: [
+    { d: "M5 11H19C20.1 11 21 11.9 21 13V20C21 21.1 20.1 22 19 22H5C3.9 22 3 21.1 3 20V13C3 11.9 3.9 11 5 11Z" },
+    { d: "M7 11V7C7 5.67 7.53 4.4 8.46 3.46C9.4 2.53 10.67 2 12 2C13.33 2 14.6 2.53 15.54 3.46C16.47 4.4 17 5.67 17 7V11" },
+  ],
 };
 
 export type IconName = keyof typeof ICONS;

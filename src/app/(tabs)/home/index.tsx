@@ -63,9 +63,9 @@ export default function HomeScreen() {
             needsSetup
               ? router.push("/home/create-group") // Figma 6
               : router.push({
-                  pathname: "/home/chat/[id]",
+                  pathname: "/home/group/[id]",
                   params: { id: group.id },
-                }) // G2
+                }) // G1a · Group page
         }>
         {needsAnswer ? (
           <View style={styles.reviewed}>
