@@ -68,6 +68,21 @@ const ICONS = {
   send: [{ d: "M12 19V5" }, { d: "M5 12L12 5L19 12" }],
   plus: [{ d: "M12 5V19" }, { d: "M5 12H19" }],
   minus: [{ d: "M5 12H19" }],
+  // A page of paperwork (California Divorce community)
+  document: [
+    { d: "M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2Z" },
+    { d: "M14 2V8H20" },
+    { d: "M16 13H8" },
+    { d: "M16 17H8" },
+    { d: "M10 9H8" },
+  ],
+  // Two people, a parent and a child (California Family Law community)
+  family: [
+    { d: "M5 7A4 4 0 1 0 13 7A4 4 0 1 0 5 7Z" },
+    { d: "M1 21V19C1 16.79 2.79 15 5 15H13C15.21 15 17 16.79 17 19V21" },
+    { d: "M16.5 11.5A2.5 2.5 0 1 0 21.5 11.5A2.5 2.5 0 1 0 16.5 11.5Z" },
+    { d: "M19 16C21.21 16 23 17.79 23 20V21" },
+  ],
   info: [
     {
       d: "M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z",

@@ -6,6 +6,8 @@ export type ChatMessage = {
   username: string;
   text: string;
   createdAt?: string;
+  userId?: string; // the sender's Supabase user id (starter messages have none)
+  avatarId?: string | null; // the sender's duck, from src/data/avatars.ts
 };
 
 // The messages already in each group's chat when you open it. Takes the

@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { getGroup } from "@/data/groups";
+import { getCommunity } from "@/data/communities";
 import type { Post } from "@/data/posts";
 
 // One row of the Supabase "posts" table, plus its like count.
@@ -26,7 +26,7 @@ export const toPost = (
   authorId: row.user_id,
   authorName: row.username,
   groupId: row.group_id,
-  groupName: getGroup(row.group_id)?.name ?? row.group_id,
+  groupName: getCommunity(row.group_id)?.name ?? row.group_id,
   content: row.content,
   topic: row.topic,
   timestamp: new Date(row.created_at),
@@ -121,19 +121,33 @@ export async function fetchPost(postId: string): Promise<Post | null> {
   return post;
 }
 
+// The post you just shared, so the community page can highlight it once.
+let justPostedId: string | null = null;
+
+// Returns the id of the post you just shared (if any) and forgets it, so the
+// highlight only shows the first time you're back on the community page.
+export function takeJustPostedId(): string | null {
+  const id = justPostedId;
+  justPostedId = null;
+  return id;
+}
+
 // Saves a new post. Returns false if it didn't save.
 export async function createPost(
   groupId: string,
   content: string,
   topic: string,
 ): Promise<boolean> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("posts")
-    .insert({ group_id: groupId, content, topic }); // the database fills in user_id and username
+    .insert({ group_id: groupId, content, topic }) // the database fills in user_id and username
+    .select("id")
+    .single();
   if (error) {
     console.warn("Saving post failed:", error.message);
     return false;
   }
+  justPostedId = String(data.id);
   return true;
 }
 

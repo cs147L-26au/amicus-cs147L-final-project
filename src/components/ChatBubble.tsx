@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import Icon from "@/components/Icon";
+import Avatar from "@/components/Avatar";
 import RoleBadge from "@/components/RoleBadge";
 import { colors, radius, spacing, typography } from "@/constants/theme";
 
@@ -8,10 +8,12 @@ type ChatBubbleProps = {
   message: string;
   // Incoming and Leader are the two Figma variants. Outgoing is your own message.
   type: "Incoming" | "Leader" | "Outgoing";
+  // The sender's duck. Without one, the gray profile icon shows.
+  avatarId?: string | null;
 };
 
 // One message in the group chat (Figma: Chat Bubble).
-export default function ChatBubble({ username, message, type }: ChatBubbleProps) {
+export default function ChatBubble({ username, message, type, avatarId }: ChatBubbleProps) {
   // Your own messages sit on the right in blue, without an avatar or name.
   if (type === "Outgoing") {
     return (
@@ -26,9 +28,9 @@ export default function ChatBubble({ username, message, type }: ChatBubbleProps)
   const isLeader = type === "Leader";
   return (
     <View style={styles.row}>
-      {/* Leaders get a green ring around their avatar */}
+      {/* Leaders get a green ring around their avatar. The whole thing stays 32px. */}
       <View style={[styles.avatar, isLeader && styles.avatarLeader]}>
-        <Icon name="profile" size={18} color={colors.slate} />
+        <Avatar avatarId={avatarId} size={isLeader ? 27 : 32} iconSize={18} />
       </View>
       <View style={styles.content}>
         <View style={styles.header}>
@@ -53,7 +55,6 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: radius.full,
-    backgroundColor: colors.cloud,
     alignItems: "center",
     justifyContent: "center",
   },

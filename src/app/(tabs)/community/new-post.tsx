@@ -13,18 +13,19 @@ import { colors, layout, radius, spacing, typography } from "@/constants/theme";
 import TopAppBar from "@/components/TopAppBar";
 import Button from "@/components/Button";
 import FilterChip from "@/components/FilterChip";
-import { getGroup } from "@/data/groups";
+import { getCommunity } from "@/data/communities";
+import { POST_TOPICS } from "@/data/posts";
 import { createPost } from "@/lib/communityPosts";
 import { useUser } from "@/context/UserContext";
 
-const TOPIC_OPTIONS = ["Paperwork", "Serving", "Fees", "Other"];
+const TOPIC_OPTIONS = POST_TOPICS;
 
 export default function NewPostScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const { username } = useUser();
   const communityId = Array.isArray(id) ? id[0] : id;
-  const group = getGroup(communityId);
+  const group = getCommunity(communityId);
 
   const [content, setContent] = useState("");
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
@@ -112,6 +113,7 @@ export default function NewPostScreen() {
                         setSelectedTopic(item);
                         setError(null);
                       }}
+                      size="small"
                     />
                   )}
                   keyExtractor={(item) => item}
@@ -196,7 +198,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   topicChipsContainer: {
-    height: 36,
+    height: 26,
   },
   topicChipsContent: {
     gap: spacing.xs,

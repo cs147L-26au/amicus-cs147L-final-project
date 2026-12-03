@@ -163,7 +163,8 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
   },
-  cardLiked: {
+  // Your post right after you share it (same look as Figma's post-success screen)
+  cardHighlighted: {
     backgroundColor: colors.butter,
     borderColor: colors.duckYellow,
   },

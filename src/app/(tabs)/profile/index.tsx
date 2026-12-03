@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
+import Avatar from "@/components/Avatar";
 import Icon from "@/components/Icon";
 import MyPostCard from "@/components/MyPostCard";
 import TopAppBar from "@/components/TopAppBar";
@@ -23,7 +24,7 @@ const countLabel = (count: number) =>
 
 // Task 3 · D1 Profile
 export default function ProfileScreen() {
-  const { username, signOut } = useUser();
+  const { username, avatarId, signOut } = useUser();
   const [savedCount, setSavedCount] = useState(0);
   const [myPosts, setMyPosts] = useState<Post[]>([]);
 
@@ -72,18 +73,15 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={styles.body}>
         {/* Avatar, username, Edit Profile */}
         <View style={styles.header}>
-          <View style={styles.avatar}>
-            <Icon name="profile" size={28} color={colors.slate} />
-          </View>
+          <Avatar avatarId={avatarId} size={84} />
           <Text style={styles.username}>{displayName}</Text>
-          {/* Not implemented yet */}
           <Pressable
             style={({ pressed }) => [
               styles.editButton,
               pressed && styles.pressed,
             ]}
             accessibilityRole="button"
-            onPress={() => {}}>
+            onPress={() => router.push("/profile/edit")}>
             <Text style={styles.editLabel}>Edit Profile</Text>
           </Pressable>
         </View>
@@ -156,14 +154,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
   },
   header: { alignItems: "center", gap: spacing.md },
-  avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: radius.full,
-    backgroundColor: colors.cloud,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   username: { ...typography.h2, color: colors.ink },
   editButton: {
     paddingHorizontal: 18,

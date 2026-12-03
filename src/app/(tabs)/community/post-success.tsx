@@ -4,14 +4,14 @@ import { colors, layout, radius, spacing, typography } from "@/constants/theme";
 import TopAppBar from "@/components/TopAppBar";
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
-import { getGroup } from "@/data/groups";
+import { getCommunity } from "@/data/communities";
 import { getPostsByGroup } from "@/data/posts";
 
 export default function PostSuccessScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const communityId = Array.isArray(id) ? id[0] : id;
-  const group = getGroup(communityId);
+  const group = getCommunity(communityId);
 
   if (!group) {
     return (
@@ -43,7 +43,7 @@ export default function PostSuccessScreen() {
   return (
     <View style={styles.container}>
       <TopAppBar
-        title={`${group.name} · 7pm`}
+        title={group.name}
         onBack={() => router.back()}
       />
 

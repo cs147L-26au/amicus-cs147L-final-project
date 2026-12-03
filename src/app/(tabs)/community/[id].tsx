@@ -7,19 +7,21 @@ import TopAppBar from "@/components/TopAppBar";
 import CommunityHeader from "@/components/CommunityHeader";
 import PostCard from "@/components/PostCard";
 import FilterChip from "@/components/FilterChip";
-import { getGroup } from "@/data/groups";
-import { getPostsByGroup, type Post } from "@/data/posts";
-import { fetchPosts } from "@/lib/communityPosts";
+import { getCommunity } from "@/data/communities";
+import { getPostsByGroup, POST_TOPICS, type Post } from "@/data/posts";
+import { fetchPosts, takeJustPostedId } from "@/lib/communityPosts";
 
-const TOPIC_FILTERS = ["Paperwork", "Serving", "Fees", "Other"];
+const TOPIC_FILTERS = POST_TOPICS;
 
 export default function CommunityDetailScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const communityId = Array.isArray(id) ? id[0] : id;
-  const group = getGroup(communityId);
+  const group = getCommunity(communityId);
 
   const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
+  // The post you just shared, shown highlighted at the top
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [posts, setPosts] = useState<Post[]>(() =>
     getPostsByGroup(group?.id || ""),
   );
@@ -30,6 +32,11 @@ export default function CommunityDetailScreen() {
     useCallback(() => {
       if (!group) return;
       let active = true; // ignore the answer if you already left the screen
+      // Coming back from New Post: highlight the new post. Otherwise clear it.
+      const newPostId = takeJustPostedId();
+      setHighlightedId(newPostId);
+      // Show every topic so the new post isn't hidden by a filter.
+      if (newPostId) setSelectedTopics([]);
       fetchPosts(group.id).then((saved) => {
         if (active) setPosts([...saved, ...getPostsByGroup(group.id)]);
       });
@@ -79,7 +86,11 @@ export default function CommunityDetailScreen() {
   };
 
   const renderPost = ({ item }: { item: (typeof posts)[0] }) => (
-    <PostCard post={item} onPress={() => handlePostPress(item.id)} />
+    <PostCard
+      post={item}
+      onPress={() => handlePostPress(item.id)}
+      isHighlighted={item.id === highlightedId}
+    />
   );
 
   const renderEmptyState = () => (
@@ -95,11 +106,12 @@ export default function CommunityDetailScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <TopAppBar title={`${group.name} · 7pm`} onBack={() => router.back()} />
+      <TopAppBar title={group.name} onBack={() => router.back()} />
 
       <FlatList
         data={filteredPosts}
         renderItem={renderPost}
+        extraData={highlightedId} // re-draw the cards when the highlight changes
         keyExtractor={(item) => item.id}
         ListHeaderComponent={
           <View style={styles.header}>
@@ -114,6 +126,7 @@ export default function CommunityDetailScreen() {
                     label={item}
                     selected={selectedTopics.includes(item)}
                     onPress={() => handleTopicToggle(item)}
+                    size="small"
                   />
                 )}
                 keyExtractor={(item) => item}
@@ -151,7 +164,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   filterSection: {
-    height: 36,
+    height: 26,
   },
   filterChipsContent: {
     gap: spacing.xs,

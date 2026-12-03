@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radius, shadows, spacing, typography } from "@/constants/theme";
 import Icon from "@/components/Icon";
-import { Group } from "@/data/groups";
+import { Community } from "@/data/communities";
 
 type CommunityHeaderProps = {
-  group: Group;
+  group: Community;
   onNewPost?: () => void;
 };
 

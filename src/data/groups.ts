@@ -46,6 +46,46 @@ export const GROUPS: Group[] = [
       { id: "pad-nov-17", label: "Tue, Nov 17" },
     ],
   },
+  {
+    id: "san-jose-family-law",
+    name: "San Jose Family Law",
+    scheduleShort: "6pm Wednesdays",
+    scheduleLong: "Wednesdays · 6:00 pm",
+    city: "San Jose",
+    location: "Dr. Martin Luther King Jr. Library, San Jose",
+    address: "150 E San Fernando St, San Jose, CA 95112",
+    memberCount: 22,
+    leader: "maplewood",
+    about:
+      "A peer group for people working through family law cases on their own, like custody, support, and visitation. Bring your questions and leave with a plan for your next step.",
+    tags: ["Custody"],
+    photo: require("../../assets/images/group-san-jose.jpg"),
+    firstSession: "Nov 4, 6pm",
+    sessions: [
+      { id: "sjfl-nov-4", label: "Wed, Nov 4" },
+      { id: "sjfl-nov-18", label: "Wed, Nov 18" },
+    ],
+  },
+  {
+    id: "mountain-view-divorce",
+    name: "Mountain View Divorce",
+    scheduleShort: "6:30pm Thursdays",
+    scheduleLong: "Thursdays · 6:30 pm",
+    city: "Mountain View",
+    location: "Mountain View Public Library, Mountain View",
+    address: "585 Franklin St, Mountain View, CA 94041",
+    memberCount: 9,
+    leader: "bluejay",
+    about:
+      "A small, welcoming group for people going through a divorce without a lawyer. Members share what worked for them, from filling out forms to getting ready for court.",
+    tags: ["Divorce", "Nearby"],
+    photo: require("../../assets/images/group-mountain-view.jpg"),
+    firstSession: "Nov 5, 6:30pm",
+    sessions: [
+      { id: "mvd-nov-5", label: "Thu, Nov 5" },
+      { id: "mvd-nov-19", label: "Thu, Nov 19" },
+    ],
+  },
 ];
 
 export function getGroup(id: string | undefined): Group | undefined {

@@ -1,6 +1,10 @@
 // Community posts from Ask the Community feature.
 // Later this can come from Supabase instead.
 
+// Topics a post can have. Used for the filter chips on a community page and
+// the topic picker on New Post, so the two always match.
+export const POST_TOPICS = ["Logistics", "Paperwork", "Serving", "Fees", "Other"];
+
 export type Post = {
   id: string;
   authorId: string;
@@ -51,7 +55,7 @@ const SAMPLE_POSTS: Post[] = [
     groupName: "California Divorce",
     content:
       "Make sure to bring a copy of your paperwork. The clerk checks it at the window before you get a number.",
-    topic: "Slides",
+    topic: "Paperwork",
     timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
     likes: 12,
     comments: 4,

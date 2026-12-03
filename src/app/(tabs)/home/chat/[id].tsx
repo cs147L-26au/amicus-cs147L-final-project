@@ -24,7 +24,8 @@ import { colors, spacing, typography, layout } from "@/constants/theme";
 // G2 · Group chat. Messages are saved in Supabase and arrive live.
 export default function GroupChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { username, findGroup } = useUser();
+  const { session, username, findGroup } = useUser();
+  const myUserId = session?.user.id;
   const group = findGroup(id);
   // NEW: saved messages for this group (hooks must run before the early return below)
   const {
@@ -99,7 +100,12 @@ export default function GroupChatScreen() {
           <Text style={styles.day}>Today</Text>
           {messages.map((message) => {
             let type: "Incoming" | "Leader" | "Outgoing" = "Incoming";
-            if (message.username === myName) type = "Outgoing";
+            // Saved messages are matched by user id, so yours stay yours after a
+            // rename. Starter messages have no id, so they're matched by name.
+            const isMine = message.userId
+              ? message.userId === myUserId
+              : message.username === myName;
+            if (isMine) type = "Outgoing";
             else if (message.username === group.leader) type = "Leader";
             return (
               <ChatBubble
@@ -107,6 +113,7 @@ export default function GroupChatScreen() {
                 username={message.username}
                 message={message.text}
                 type={type}
+                avatarId={message.avatarId}
               />
             );
           })}

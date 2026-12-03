@@ -68,6 +68,9 @@ type UserContextValue = {
   loading: boolean; // true until we know whether someone is logged in
   username: string;
   setUsername: (username: string) => void;
+  updateUsername: (newName: string) => Promise<string | null>;
+  avatarId: string | null; // profile photo, an id from src/data/avatars.ts
+  updateAvatar: (avatarId: string) => Promise<string | null>;
   caseInfo: CaseInfo | null;
   setCaseInfo: (caseInfo: CaseInfo) => void;
   joinedGroupIds: string[];
@@ -104,6 +107,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [username, setUsername] = useState("");
+  const [avatarId, setAvatarId] = useState<string | null>(null);
   const [caseInfo, setCaseInfoState] = useState<CaseInfo | null>(null);
   const [joinedGroupIds, setJoinedGroupIds] = useState<string[]>([]);
   const [sentMessages, setSentMessages] = useState<
@@ -132,6 +136,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) {
       setUsername("");
+      setAvatarId(null);
       setCaseInfoState(null);
       setJoinedGroupIds([]);
       setLeaderApplication(null);
@@ -157,6 +162,15 @@ export function UserProvider({ children }: { children: ReactNode }) {
           });
         }
       }
+
+      // Loaded on its own, so the rest of the profile still loads if the
+      // avatar column hasn't been added to Supabase yet.
+      const { data: avatarRow } = await supabase
+        .from("profiles")
+        .select("avatar")
+        .eq("id", userId)
+        .single();
+      setAvatarId(avatarRow?.avatar ?? null);
 
       const { data: memberships } = await supabase
         .from("group_members")
@@ -250,6 +264,47 @@ export function UserProvider({ children }: { children: ReactNode }) {
       .then(({ error }) => {
         if (error) console.warn("Joining group failed:", error.message);
       });
+  };
+
+  // Edit Profile. Returns an error message to show, or null if it worked.
+  const updateUsername = async (newName: string): Promise<string | null> => {
+    const name = newName.trim();
+    if (!userId) return "You need to be logged in to change your username.";
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({ username: name })
+      .eq("id", userId);
+    if (error) {
+      // 23505 = Postgres "unique violation": someone else has this name.
+      if (error.code === "23505") return "That username is taken. Try another one.";
+      return error.message;
+    }
+    setUsername(name);
+
+    // Posts and chat messages keep a copy of the author's name, so rename
+    // yours too. If one of these fails, the new name still works everywhere else.
+    for (const table of ["posts", "messages"]) {
+      const { error: copyError } = await supabase
+        .from(table)
+        .update({ username: name })
+        .eq("user_id", userId);
+      if (copyError)
+        console.warn(`Renaming your ${table} failed:`, copyError.message);
+    }
+    return null;
+  };
+
+  // Edit Profile photo. Returns an error message to show, or null if it worked.
+  const updateAvatar = async (newAvatarId: string): Promise<string | null> => {
+    if (!userId) return "You need to be logged in to change your photo.";
+    const { error } = await supabase
+      .from("profiles")
+      .update({ avatar: newAvatarId })
+      .eq("id", userId);
+    if (error) return error.message;
+    setAvatarId(newAvatarId);
+    return null;
   };
 
   const leaveGroup = (groupId: string) => {
@@ -444,6 +499,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
         loading,
         username,
         setUsername,
+        updateUsername,
+        avatarId,
+        updateAvatar,
         caseInfo,
         setCaseInfo,
         joinedGroupIds,
