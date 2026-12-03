@@ -47,10 +47,9 @@ export default function PostCard({
     });
   };
 
-  // The comment bubble opens the full post, where the comments are.
   const handleComment = (e: any) => {
     e.stopPropagation();
-    onPress?.();
+    // TODO: Implement comment functionality
   };
 
   return (

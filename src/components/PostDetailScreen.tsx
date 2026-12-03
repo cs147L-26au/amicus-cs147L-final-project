@@ -19,16 +19,7 @@ import TopAppBar from "@/components/TopAppBar";
 import TopicTag from "@/components/TopicTag";
 import MessageComposer from "@/components/MessageComposer";
 import type { Post } from "@/data/posts";
-import { fetchPost, getMyUserId, setPostLiked } from "@/lib/communityPosts";
-import {
-  addComment,
-  deleteComment,
-  fetchComments,
-  setCommentLiked,
-  type Comment,
-} from "@/lib/postComments";
-import Avatar from "@/components/Avatar";
-import { useUser } from "@/context/UserContext";
+import { fetchPost, setPostLiked } from "@/lib/communityPosts";
 import { fetchSavedNote, saveNote, setPostSaved } from "@/lib/savedPosts";
 import { colors, radius, spacing, typography, layout } from "@/constants/theme";
 
@@ -40,6 +31,16 @@ const longDate = (date: Date) =>
     day: "numeric",
     year: "numeric",
   });
+
+type Comment = {
+  id: string;
+  text: string;
+  timestamp: Date;
+  username: string;
+  likes: number;
+  liked: boolean;
+};
+
 
 export default function PostDetailScreen() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
@@ -55,31 +56,24 @@ export default function PostDetailScreen() {
   const [draft, setDraft] = useState("");
   const [comment, setComment] = useState("");
   const [comments, setComments] = useState<Comment[]>([]);
-  const [sending, setSending] = useState(false);
-  const [myId, setMyId] = useState<string | null>(null);
-  const { avatarId } = useUser(); // your duck, shown on a comment you just sent
+
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetchPost(id),
-      fetchSavedNote(id),
-      fetchComments(id),
-      getMyUserId(),
-    ]).then(([loaded, savedNote, loadedComments, userId]) => {
-      if (!active) return;
-      setPost(loaded);
-      if (loaded) {
-        setSaved(loaded.saved ?? false);
-        setLiked(loaded.liked ?? false);
-        setLikeCount(loaded.likes);
-      }
-      setNote(savedNote?.note ?? "");
-      setNoteDate(savedNote?.noteUpdatedAt ?? null);
-      setComments(loadedComments);
-      setMyId(userId ?? null);
-      setLoading(false);
-    });
+    Promise.all([fetchPost(id), fetchSavedNote(id)]).then(
+      ([loaded, savedNote]) => {
+        if (!active) return;
+        setPost(loaded);
+        if (loaded) {
+          setSaved(loaded.saved ?? false);
+          setLiked(loaded.liked ?? false);
+          setLikeCount(loaded.likes);
+        }
+        setNote(savedNote?.note ?? "");
+        setNoteDate(savedNote?.noteUpdatedAt ?? null);
+        setLoading(false);
+      },
+    );
     return () => {
       active = false;
     };
@@ -146,52 +140,37 @@ export default function PostDetailScreen() {
     setEditing(false);
   };
 
-  const submitComment = async () => {
-    const text = comment.trim();
-    if (text === "" || sending) return;
-    setSending(true);
-    const added = await addComment(id, text, avatarId ?? null);
-    setSending(false);
-    if (!added) {
-      Alert.alert(
-        "Your comment didn't send",
-        "Check your connection and try again.",
-      );
-      return;
-    }
-    setComments((current) => [...current, added]);
+  const submitComment = () => {
+    if (comment.trim() === "") return;
+    
+    const newComment: Comment = {
+      id: Date.now().toString(),
+      text: comment.trim(),
+      timestamp: new Date(),
+      username: "You",
+      likes: 0,
+      liked: false,
+    };
+    
+    setComments((current) => [...current, newComment]);
     setComment("");
     Keyboard.dismiss();
+    // TODO: Send comment to backend
+    console.log("Comment submitted:", newComment);
   };
 
   const toggleCommentLike = (commentId: string) => {
-    const target = comments.find((cmt) => cmt.id === commentId);
-    if (!target) return;
-    const nowLiked = !target.liked;
-    // Update the heart right away, then save in the background.
     setComments((current) =>
       current.map((cmt) =>
         cmt.id === commentId
-          ? { ...cmt, liked: nowLiked, likes: cmt.likes + (nowLiked ? 1 : -1) }
+          ? {
+              ...cmt,
+              liked: !cmt.liked,
+              likes: cmt.liked ? cmt.likes - 1 : cmt.likes + 1,
+            }
           : cmt,
       ),
     );
-    setCommentLiked(commentId, nowLiked);
-  };
-
-  const confirmDeleteComment = (cmt: Comment) => {
-    Alert.alert("Delete your comment?", cmt.text, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          if (await deleteComment(cmt.id)) {
-            setComments((current) => current.filter((c) => c.id !== cmt.id));
-          }
-        },
-      },
-    ]);
   };
 
   const title = from === "mine" ? "Your Post" : "Saved Posts";
@@ -211,7 +190,7 @@ export default function PostDetailScreen() {
     );
   }
 
-  const commentCount = comments.length; // all comments now come from Supabase
+  const commentCount = post.comments + comments.length;
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -323,28 +302,21 @@ export default function PostDetailScreen() {
 
           {/* Comments section */}
           <View style={styles.comments}>
-            <Text style={styles.commentsTitle}>Comments ({commentCount})</Text>
+            <Text style={styles.commentsTitle}>
+              Comments ({commentCount})
+            </Text>
             {comments.length > 0 ? (
               [...comments]
                 .sort((a, b) => b.likes - a.likes)
                 .map((cmt) => (
                   <View key={cmt.id} style={styles.commentRow}>
-                    <Avatar avatarId={cmt.avatarId} size={32} iconSize={18} />
+                    <View style={styles.avatarPlaceholder} />
                     <View style={styles.commentContent}>
                       <View style={styles.usernameTime}>
                         <Text style={styles.username}>{cmt.username}</Text>
                         <Text style={styles.commentTime}>
                           {shortDate(cmt.timestamp)}
                         </Text>
-                        {cmt.userId === myId ? (
-                          <Pressable
-                            onPress={() => confirmDeleteComment(cmt)}
-                            accessibilityRole="button"
-                            accessibilityLabel="Delete your comment"
-                            hitSlop={8}>
-                            <Text style={styles.commentDelete}>· Delete</Text>
-                          </Pressable>
-                        ) : null}
                       </View>
                       <Text style={styles.commentText}>{cmt.text}</Text>
                     </View>
@@ -370,7 +342,7 @@ export default function PostDetailScreen() {
             )}
           </View>
         </ScrollView>
-
+        
         {/* Comment composer at bottom */}
         <View style={styles.composerContainer}>
           <MessageComposer
@@ -471,7 +443,6 @@ const styles = StyleSheet.create({
   },
   commentTime: { ...typography.caption, color: colors.slate, fontSize: 11 },
   commentText: { ...typography.bodySmall, color: colors.ink },
-  commentDelete: { ...typography.caption, color: colors.slate },
   commentLikeButton: {
     flexDirection: "row",
     minHeight: 32,

@@ -45,7 +45,6 @@ export default function RootLayout() {
         {/* After sign-up, the tabs replace the onboarding screens, so swiping back
             from Home doesn't return to the sign-up forms. */}
         <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="group/[id]" />
       </Stack>
     </UserProvider>
   );
