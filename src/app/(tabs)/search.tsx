@@ -1,8 +1,17 @@
 import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import FilterChip from "@/components/FilterChip";
+import ChangeLocationSheet from "@/components/ChangeLocationSheet";
+import Icon from "@/components/Icon";
 import GroupPreviewCard from "@/components/GroupPreviewCard";
 import SearchBar from "@/components/SearchBar";
 import TopAppBar from "@/components/TopAppBar";
@@ -13,8 +22,14 @@ import { colors, spacing, typography, layout } from "@/constants/theme";
 
 // S5 · Groups for you
 export default function GroupsForYouScreen() {
-  const { caseInfo, joinedGroupIds, ledGroupIds, joinGroup, leaveGroup } =
-    useUser();
+  const {
+    caseInfo,
+    setCaseInfo,
+    joinedGroupIds,
+    ledGroupIds,
+    joinGroup,
+    leaveGroup,
+  } = useUser();
 
   // Plus joins, minus leaves. Joined groups are saved in Supabase, so the
   // button shows the right sign next time the app opens.
@@ -33,6 +48,18 @@ export default function GroupsForYouScreen() {
   };
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
+
+  const [locationOpen, setLocationOpen] = useState(false);
+
+  // Keeps the case type, swaps in the new place. setCaseInfo also saves it
+  // to the profiles table in Supabase, so it sticks next time.
+  const handleSaveLocation = (state: string, county: string) => {
+    setCaseInfo({
+      state,
+      county,
+      caseType: caseInfo?.caseType ?? "Not sure yet",
+    });
+  };
 
   // e.g. "Family law groups near Santa Clara County"
   let subtitle = "Groups near you";
@@ -60,7 +87,18 @@ export default function GroupsForYouScreen() {
         keyboardShouldPersistTaps="handled">
         <View style={styles.intro}>
           <Text style={styles.title}>Groups for you</Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
+          <View style={styles.subtitleRow}>
+            <Text style={styles.subtitle}>{subtitle}</Text>
+            <Pressable
+              onPress={() => setLocationOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Change your location"
+              hitSlop={8}
+              style={styles.changeLink}>
+              <Icon name="pin" size={16} color={colors.amicusBlue} />
+              <Text style={styles.changeText}>Change</Text>
+            </Pressable>
+          </View>
         </View>
 
         <SearchBar value={query} onChangeText={setQuery} />
@@ -99,6 +137,13 @@ export default function GroupsForYouScreen() {
           ) : null}
         </View>
       </ScrollView>
+      <ChangeLocationSheet
+        visible={locationOpen}
+        currentState={caseInfo?.state ?? null}
+        currentCounty={caseInfo?.county ?? null}
+        onClose={() => setLocationOpen(false)}
+        onSave={handleSaveLocation}
+      />
     </SafeAreaView>
   );
 }
@@ -120,9 +165,25 @@ const styles = StyleSheet.create({
     ...typography.h2,
     color: colors.ink,
   },
+  subtitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: spacing.sm,
+  },
   subtitle: {
     ...typography.bodySmall,
     color: colors.slate,
+    flexShrink: 1,
+  },
+  changeLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  changeText: {
+    ...typography.button,
+    color: colors.amicusBlue,
   },
   chips: {
     gap: spacing.sm,

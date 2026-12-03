@@ -12,10 +12,11 @@ export type PostRow = {
   topic: string;
   created_at: string;
   post_likes: { count: number }[];
+  post_comments: { count: number }[];
 };
 
 export const COLUMNS =
-  "id, user_id, username, group_id, content, topic, created_at, post_likes(count)";
+  "id, user_id, username, group_id, content, topic, created_at, post_likes(count), post_comments(count)";
 
 export const toPost = (
   row: PostRow,
@@ -31,7 +32,7 @@ export const toPost = (
   topic: row.topic,
   timestamp: new Date(row.created_at),
   likes: row.post_likes[0]?.count ?? 0,
-  comments: 0, // comments aren't built yet
+  comments: row.post_comments[0]?.count ?? 0,
   liked: likedIds.has(row.id),
   saved: savedIds.has(row.id),
 });
