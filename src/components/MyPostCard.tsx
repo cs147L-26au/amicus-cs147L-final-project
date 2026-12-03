@@ -12,17 +12,18 @@ import type { Post } from "@/data/posts";
 
 type MyPostCardProps = {
   post: Post;
+  width: number; // Profile shows two cards per row, like Saved Posts
   onPress?: () => void;
 };
 
 // A post you wrote, shown on Profile under "Your posts".
-export default function MyPostCard({ post, onPress }: MyPostCardProps) {
+export default function MyPostCard({ post, width, onPress }: MyPostCardProps) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Your post about ${post.topic}: ${post.content}`}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}>
       <TopicTag label={post.topic} />
       <Text style={styles.excerpt} numberOfLines={4}>
         {post.content}
@@ -47,8 +48,7 @@ export default function MyPostCard({ post, onPress }: MyPostCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    width: 144,
-    minHeight: 184,
+    minHeight: 160,
     gap: spacing.sm,
     padding: spacing.md,
     borderWidth: 1,

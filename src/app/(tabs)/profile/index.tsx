@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
@@ -25,6 +26,9 @@ const countLabel = (count: number) =>
 // Task 3 · D1 Profile
 export default function ProfileScreen() {
   const { username, avatarId, signOut } = useUser();
+  const { width } = useWindowDimensions();
+  // Two cards per row, with the screen padding on the sides and a gap between.
+  const cardWidth = (width - layout.screenPadding * 2 - spacing.md) / 2;
   const [savedCount, setSavedCount] = useState(0);
   const [myPosts, setMyPosts] = useState<Post[]>([]);
 
@@ -104,20 +108,17 @@ export default function ProfileScreen() {
           <Text style={styles.caption}>{countLabel(myPosts.length)}</Text>
         </View>
         {myPosts.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            // Lets the cards scroll to the screen edges
-            style={styles.myPostsScroll}
-            contentContainerStyle={styles.myPosts}>
+          // Two cards per row, same grid as Saved Posts
+          <View style={styles.myPosts}>
             {myPosts.map((post) => (
               <MyPostCard
                 key={post.id}
                 post={post}
+                width={cardWidth}
                 onPress={() => openPost(post.id)}
               />
             ))}
-          </ScrollView>
+          </View>
         ) : (
           <Text style={styles.empty}>
             Questions you post in Ask the Community show up here.
@@ -181,11 +182,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   sectionTitle: { ...typography.h4, color: colors.ink },
-  myPostsScroll: { marginHorizontal: -layout.screenPadding },
   myPosts: {
-    gap: spacing.md,
-    paddingHorizontal: layout.screenPadding,
-    paddingBottom: spacing.sm, // room for the card shadow
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.md, // cards in the same row match heights
   },
   empty: { ...typography.bodySmall, color: colors.slate },
   spacer: { flex: 1 },
