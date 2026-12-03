@@ -21,6 +21,25 @@ const toChatMessage = (row: MessageRow): ChatMessage => ({
   userId: row.user_id,
 });
 
+// The newest saved message in a group, for the #general preview on the group
+// page. One request, no live updates. Returns null if there isn't one yet.
+export async function fetchLatestMessage(
+  groupId: string,
+): Promise<ChatMessage | null> {
+  const { data, error } = await supabase
+    .from("messages")
+    .select(COLUMNS)
+    .eq("group_id", groupId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    console.warn("Loading the latest message failed:", error.message);
+    return null;
+  }
+  return data ? toChatMessage(data) : null;
+}
+
 // Loads a group's saved messages, listens for new ones (Supabase Realtime),
 // and sends yours. Messages are saved in Supabase, so they're still there
 // after the app closes.

@@ -5,13 +5,16 @@ import { colors, radius, spacing, typography } from "@/constants/theme";
 type ButtonProps = {
   label: string;
   onPress?: () => void;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "destructive";
   disabled?: boolean;
   // Optional icon after the label, e.g. the check on the "Joined" button.
   icon?: IconName;
 };
 
-// Pill button from Figma (Button component: Primary, Secondary, Disabled).
+// Red for Destructive (not in theme.ts yet; same red as Delete on Create group)
+const DANGER = "#E5484D";
+
+// Pill button from Figma (Button component: Primary, Secondary, Destructive, Disabled).
 export default function Button({ label, onPress, variant = "primary", disabled = false, icon }: ButtonProps) {
   let containerStyle;
   let labelStyle;
@@ -21,6 +24,9 @@ export default function Button({ label, onPress, variant = "primary", disabled =
   } else if (variant === "secondary") {
     containerStyle = styles.secondary;
     labelStyle = styles.secondaryLabel;
+  } else if (variant === "destructive") {
+    containerStyle = styles.destructive;
+    labelStyle = styles.destructiveLabel;
   } else {
     containerStyle = styles.primary;
     labelStyle = styles.primaryLabel;
@@ -60,6 +66,11 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.amicusBlue,
   },
+  destructive: {
+    backgroundColor: colors.white,
+    borderWidth: 1.5,
+    borderColor: DANGER,
+  },
   disabled: {
     backgroundColor: colors.cloud,
   },
@@ -74,6 +85,9 @@ const styles = StyleSheet.create({
   },
   secondaryLabel: {
     color: colors.amicusBlue,
+  },
+  destructiveLabel: {
+    color: DANGER,
   },
   disabledLabel: {
     color: colors.slate,

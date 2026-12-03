@@ -14,7 +14,7 @@ import { Group } from "@/data/groups";
 type GroupFeatureCardProps = {
   group: Group;
   role?: "Member" | "Leader";
-  // In Figma, tapping the card opens the group chat (Task 2). Without onPress the card isn't tappable.
+  // In Figma, tapping the card opens the group's page (G1a). Without onPress the card isn't tappable.
   onPress?: () => void;
   // Yellow card for "this needs you" (Task 4, Figma 5).
   highlighted?: boolean;

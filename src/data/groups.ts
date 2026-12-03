@@ -92,6 +92,11 @@ export function getGroup(id: string | undefined): Group | undefined {
   return GROUPS.find((group) => group.id === id);
 }
 
+// True for the groups above. False for groups people started (Task 4).
+export function isBuiltInGroup(groupId: string): boolean {
+  return GROUPS.some((group) => group.id === groupId);
+}
+
 // First session dates for the prototype week in Figma (Mon Nov 2 to Sun Nov 8).
 const FIRST_SESSION_DATES: Record<string, string> = {
   monday: "Mon, Nov 2",

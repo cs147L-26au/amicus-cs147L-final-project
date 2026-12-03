@@ -5,22 +5,14 @@ import {
   Linking,
   PanResponder,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { SvgUri } from "react-native-svg";
 import axios from "axios";
-import { useLocalSearchParams } from "expo-router";
-import Button from "@/components/Button";
 import Icon from "@/components/Icon";
-import InfoRow from "@/components/InfoRow";
-import JoinedNotification from "@/components/JoinedNotification";
-import TopAppBar from "@/components/TopAppBar";
-import { useUser } from "@/context/UserContext";
-import { colors, radius, spacing, typography, layout } from "@/constants/theme";
+import { colors, radius, spacing, typography } from "@/constants/theme";
 import {
   Coordinates,
   getMapTiles,
@@ -29,6 +21,9 @@ import {
   MAP_ZOOM,
   panMap,
 } from "@/utils/mapTiles";
+
+// MapTiler map of where a group meets (see README "MapTiler"). Moved here from
+// Group details so both About tabs (S6 and G3) can show it.
 
 type GeocodingResponse = {
   features: { center: [number, number] }[];
@@ -197,18 +192,21 @@ function GroupMap({
   );
 }
 
-// S6 · Group details. Opened from "Groups for you" with the group's id as a param.
-// Tapping "Join group" keeps the person here (S7 · Joined Group): the button
-// turns into "Joined" and a notification slides in at the top.
-export default function GroupDetailsScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { joinedGroupIds, joinGroup, findGroup } = useUser();
-  const [showNotification, setShowNotification] = useState(false);
-  const group = findGroup(id);
+type GroupMapSectionProps = {
+  address: string;
+  location: string;
+  // True while a finger is dragging the map, so the screen can stop scrolling.
+  onDragChange: (dragging: boolean) => void;
+};
+
+// Looks up the address with MapTiler Geocoding, then shows the map (or a message).
+export default function GroupMapSection({
+  address,
+  location,
+  onDragChange,
+}: GroupMapSectionProps) {
   const [geocodingResult, setGeocodingResult] =
     useState<GeocodingResult | null>(null);
-  const [mapDragging, setMapDragging] = useState(false);
-  const address = group?.address;
   useEffect(() => {
     if (!address) return;
     const currentAddress = address;
@@ -273,133 +271,27 @@ export default function GroupDetailsScreen() {
     return () => controller.abort();
   }, [address]);
 
-  if (!group) {
-    return (
-      <SafeAreaView style={styles.screen}>
-        <TopAppBar title="Group details" />
-        <Text style={styles.missing}>We couldn't find that group.</Text>
-      </SafeAreaView>
-    );
-  }
-
-  const alreadyJoined = joinedGroupIds.includes(group.id);
   const result = geocodingResult?.address === address ? geocodingResult : null;
 
-  const handleJoin = () => {
-    joinGroup(group.id);
-    setShowNotification(true);
-  };
-
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <TopAppBar title="Group details" />
-      <ScrollView
-        contentContainerStyle={styles.body}
-        scrollEnabled={!mapDragging}>
-        <Image
-          source={group.photo}
-          style={styles.photo}
-          resizeMode="cover"
-          accessibilityIgnoresInvertColors
+    <View style={styles.map}>
+      {!result ? (
+        <Text style={styles.mapUnavailable}>Loading map...</Text>
+      ) : "error" in result ? (
+        <Text style={styles.mapUnavailable}>{result.error}</Text>
+      ) : (
+        <GroupMap
+          key={result.address}
+          coordinates={result.coordinates}
+          location={location}
+          onDragChange={onDragChange}
         />
-
-        <View style={styles.header}>
-          <Text style={styles.name}>{group.name}</Text>
-          <View style={styles.details}>
-            <InfoRow
-              icon="calendar"
-              text={group.scheduleLong}
-              iconColor={colors.ink}
-            />
-            <InfoRow icon="pin" text={group.location} />
-            <InfoRow
-              icon="community"
-              text={`${group.memberCount} members · Led by ${group.leader}`}
-            />
-          </View>
-        </View>
-
-        <View style={styles.about}>
-          <Text style={styles.aboutTitle}>About this group</Text>
-          <Text style={styles.aboutText}>{group.about}</Text>
-        </View>
-
-        {/* Map section */}
-        <View style={styles.map}>
-          {!result ? (
-            <Text style={styles.mapUnavailable}>Loading map...</Text>
-          ) : "error" in result ? (
-            <Text style={styles.mapUnavailable}>{result.error}</Text>
-          ) : (
-            <GroupMap
-              key={result.address}
-              coordinates={result.coordinates}
-              location={group.location}
-              onDragChange={setMapDragging}
-            />
-          )}
-        </View>
-
-        <View style={styles.spacer} />
-
-        {alreadyJoined ? (
-          <Button label="Joined" variant="secondary" icon="check" />
-        ) : (
-          <Button label="Join group" onPress={handleJoin} />
-        )}
-      </ScrollView>
-
-      {showNotification ? (
-        <JoinedNotification
-          groupName={group.name}
-          firstSession={group.firstSession}
-          onHide={() => setShowNotification(false)}
-        />
-      ) : null}
-    </SafeAreaView>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.white,
-  },
-  body: {
-    flexGrow: 1,
-    gap: spacing.lg,
-    paddingHorizontal: layout.screenPadding,
-    paddingVertical: spacing.lg,
-  },
-  photo: {
-    width: "100%",
-    height: 112,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    borderBottomLeftRadius: radius.lg,
-    borderBottomRightRadius: radius.lg,
-  },
-  header: {
-    gap: spacing.sm,
-  },
-  name: {
-    ...typography.h2,
-    color: colors.ink,
-  },
-  details: {
-    gap: spacing.sm,
-  },
-  about: {
-    gap: spacing.xs,
-  },
-  aboutTitle: {
-    ...typography.h4,
-    color: colors.ink,
-  },
-  aboutText: {
-    ...typography.bodySmall,
-    color: colors.slate,
-  },
   map: {
     height: 200,
     borderRadius: radius.md,
@@ -459,14 +351,5 @@ const styles = StyleSheet.create({
   mapCreditText: {
     color: colors.ink,
     fontSize: 9,
-  },
-  spacer: {
-    flex: 1,
-  },
-  missing: {
-    ...typography.bodySmall,
-    color: colors.slate,
-    paddingHorizontal: layout.screenPadding,
-    paddingVertical: spacing.lg,
   },
 });
