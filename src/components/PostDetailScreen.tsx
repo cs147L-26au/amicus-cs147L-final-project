@@ -34,6 +34,17 @@ import { colors, radius, spacing, typography, layout } from "@/constants/theme";
 
 const shortDate = (date: Date) =>
   date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+// How long ago, in short form: "now", "50m", "7h", "3d", "2w"
+const timeAgoShort = (date: Date) => {
+  const mins = Math.floor((Date.now() - date.getTime()) / 60000);
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+  return `${Math.floor(days / 7)}w`;
+};
 const longDate = (date: Date) =>
   date.toLocaleDateString("en-US", {
     month: "short",
@@ -53,6 +64,7 @@ export default function PostDetailScreen() {
   const [noteDate, setNoteDate] = useState<Date | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
+  const [savingPost, setSavingPost] = useState(false);
   const [comment, setComment] = useState("");
   const [comments, setComments] = useState<Comment[]>([]);
   const [sending, setSending] = useState(false);
@@ -66,20 +78,29 @@ export default function PostDetailScreen() {
       fetchSavedNote(id),
       fetchComments(id),
       getMyUserId(),
-    ]).then(([loaded, savedNote, loadedComments, userId]) => {
-      if (!active) return;
-      setPost(loaded);
-      if (loaded) {
-        setSaved(loaded.saved ?? false);
-        setLiked(loaded.liked ?? false);
-        setLikeCount(loaded.likes);
-      }
-      setNote(savedNote?.note ?? "");
-      setNoteDate(savedNote?.noteUpdatedAt ?? null);
-      setComments(loadedComments);
-      setMyId(userId ?? null);
-      setLoading(false);
-    });
+    ])
+      .then(([loaded, savedNote, loadedComments, userId]) => {
+        if (!active) return;
+        setPost(loaded);
+        if (loaded) {
+          setSaved(loaded.saved ?? false);
+          setLiked(loaded.liked ?? false);
+          setLikeCount(loaded.likes);
+        }
+        setNote(savedNote?.note ?? "");
+        setNoteDate(savedNote?.noteUpdatedAt ?? null);
+        setComments(loadedComments);
+        setMyId(userId ?? null);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setLoading(false);
+        Alert.alert(
+          "Couldn't load this post",
+          "Check your connection and try again.",
+        );
+      });
     return () => {
       active = false;
     };
@@ -103,12 +124,28 @@ export default function PostDetailScreen() {
     setNoteDate(null);
   };
 
-  const toggleSaved = () => {
+  const toggleSaved = async () => {
     if (!saved) {
-      setSaved(true);
-      setPostSaved(id, true).then((ok) => {
-        if (!ok) setSaved(false);
-      });
+      setSavingPost(true);
+      try {
+        const ok = await setPostSaved(id, true);
+        if (!ok) {
+          Alert.alert(
+            "Couldn't save post",
+            "Check your connection and try again.",
+          );
+          return;
+        }
+        // Just show the "Note to self" box; the keyboard only opens if they tap it.
+        setSaved(true);
+      } catch {
+        Alert.alert(
+          "Couldn't save post",
+          "Check your connection and try again.",
+        );
+      } finally {
+        setSavingPost(false);
+      }
       return;
     }
     // Unsaving deletes the note, so check first if there is one.
@@ -194,7 +231,9 @@ export default function PostDetailScreen() {
     ]);
   };
 
-  const title = from === "mine" ? "Your Post" : "Saved Posts";
+  // "Your Post" if you wrote it (or opened it from your profile), otherwise "Post"
+  const isMine = from === "mine" || (!!myId && post?.authorId === myId);
+  const title = isMine ? "Your Post" : "Post";
 
   if (loading || !post) {
     return (
@@ -218,10 +257,12 @@ export default function PostDetailScreen() {
       <TopAppBar title={title} />
       <KeyboardAvoidingView
         style={styles.screen}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
         <ScrollView
           contentContainerStyle={styles.body}
-          keyboardShouldPersistTaps="handled">
+          keyboardShouldPersistTaps="handled"
+        >
           <Text style={styles.meta}>
             {post.groupName} · Posted by {post.authorName} ·{" "}
             {longDate(post.timestamp)}
@@ -235,7 +276,8 @@ export default function PostDetailScreen() {
               onPress={toggleLike}
               style={styles.reaction}
               accessibilityRole="button"
-              accessibilityLabel={`Like post, ${likeCount} likes`}>
+              accessibilityLabel={`Like post, ${likeCount} likes`}
+            >
               <Icon
                 name="like"
                 size={18}
@@ -253,9 +295,11 @@ export default function PostDetailScreen() {
             <Pressable
               onPress={toggleSaved}
               style={styles.savedButton}
+              disabled={savingPost}
               accessibilityRole="button"
               accessibilityLabel={saved ? "Remove from saved" : "Save post"}
-              hitSlop={8}>
+              hitSlop={8}
+            >
               <Text style={styles.savedLabel}>{saved ? "Saved" : "Save"}</Text>
               <Icon name="bookmark" color={colors.amicusBlue} filled={saved} />
             </Pressable>
@@ -281,13 +325,15 @@ export default function PostDetailScreen() {
                     <Pressable
                       onPress={() => setEditing(false)}
                       accessibilityRole="button"
-                      hitSlop={8}>
+                      hitSlop={8}
+                    >
                       <Text style={styles.noteCancel}>Cancel</Text>
                     </Pressable>
                     <Pressable
                       onPress={submitNote}
                       accessibilityRole="button"
-                      hitSlop={8}>
+                      hitSlop={8}
+                    >
                       <Text style={styles.noteSave}>Save note</Text>
                     </Pressable>
                   </View>
@@ -304,7 +350,8 @@ export default function PostDetailScreen() {
                   style={({ pressed }) => [
                     styles.noteBox,
                     pressed && styles.pressed,
-                  ]}>
+                  ]}
+                >
                   <View style={styles.noteHeader}>
                     <Text style={styles.noteLabel}>Note to self</Text>
                     {noteDate ? (
@@ -334,35 +381,40 @@ export default function PostDetailScreen() {
                       <View style={styles.usernameTime}>
                         <Text style={styles.username}>{cmt.username}</Text>
                         <Text style={styles.commentTime}>
-                          {shortDate(cmt.timestamp)}
+                          {timeAgoShort(cmt.timestamp)}
                         </Text>
                         {cmt.userId === myId ? (
                           <Pressable
                             onPress={() => confirmDeleteComment(cmt)}
                             accessibilityRole="button"
                             accessibilityLabel="Delete your comment"
-                            hitSlop={8}>
+                            hitSlop={8}
+                          >
                             <Text style={styles.commentDelete}>· Delete</Text>
                           </Pressable>
                         ) : null}
                       </View>
-                      <Text style={styles.commentText}>{cmt.text}</Text>
+                      {/* Comment text with its like button beside it */}
+                      <View style={styles.commentBody}>
+                        <Text style={styles.commentText}>{cmt.text}</Text>
+                        <Pressable
+                          onPress={() => toggleCommentLike(cmt.id)}
+                          style={styles.commentLikeButton}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Like comment, ${cmt.likes} upvotes`}
+                          accessibilityState={{ selected: cmt.liked }}
+                          hitSlop={8}
+                        >
+                          <Icon
+                            name="like"
+                            size={20}
+                            color={cmt.liked ? colors.amicusBlue : colors.slate}
+                            filled={cmt.liked}
+                          />
+                          <Text style={styles.count}>{cmt.likes}</Text>
+                        </Pressable>
+                      </View>
                     </View>
-                    <Pressable
-                      onPress={() => toggleCommentLike(cmt.id)}
-                      style={styles.commentLikeButton}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Like comment, ${cmt.likes} upvotes`}
-                      accessibilityState={{ selected: cmt.liked }}
-                      hitSlop={8}>
-                      <Icon
-                        name="like"
-                        size={20}
-                        color={cmt.liked ? colors.amicusBlue : colors.slate}
-                        filled={cmt.liked}
-                      />
-                      <Text style={styles.count}>{cmt.likes}</Text>
-                    </Pressable>
                   </View>
                 ))
             ) : (
@@ -470,7 +522,12 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   commentTime: { ...typography.caption, color: colors.slate, fontSize: 11 },
-  commentText: { ...typography.bodySmall, color: colors.ink },
+  commentBody: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  commentText: { ...typography.bodySmall, color: colors.ink, flex: 1 },
   commentDelete: { ...typography.caption, color: colors.slate },
   commentLikeButton: {
     flexDirection: "row",

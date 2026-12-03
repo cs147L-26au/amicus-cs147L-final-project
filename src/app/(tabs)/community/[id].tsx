@@ -112,6 +112,7 @@ export default function CommunityDetailScreen() {
         data={filteredPosts}
         renderItem={renderPost}
         extraData={highlightedId} // re-draw the cards when the highlight changes
+        keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => item.id}
         ListHeaderComponent={
           <View style={styles.header}>

@@ -24,7 +24,8 @@ export const COMMUNITIES: Community[] = [
     name: "California Divorce",
     memberCount: 1240,
     icon: "document",
-    description: "Filing, serving papers, and getting ready for your hearing.",
+    description:
+      "California divorce discussion. Ask questions, share what you've learned. Not legal advice.",
     localGroupIds: ["palo-alto-divorce", "mountain-view-divorce"],
     caseTypes: ["Family Law"], // as in Figma: flower64 picks Family Law
   },

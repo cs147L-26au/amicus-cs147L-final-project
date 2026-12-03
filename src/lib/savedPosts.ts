@@ -58,12 +58,16 @@ export async function fetchSavedNote(
   const id = Number(postId);
   const userId = await getMyUserId();
   if (!Number.isInteger(id) || !userId) return null;
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("saved_posts")
     .select("note, note_updated_at")
     .eq("user_id", userId)
     .eq("post_id", id)
     .maybeSingle();
+  if (error) {
+    console.warn("Loading saved note failed:", error.message);
+    throw error;
+  }
   if (!data) return null;
   return {
     note: data.note,
