@@ -24,7 +24,10 @@ type Community = {
 // The card data for one of the communities in src/data/communities.ts.
 // myGroups = names of your joined groups that belong to this community.
 const toCard = (community: CommunityData, myGroups: string[]): Community => {
-  let myGroupsText = "You haven't joined a local group here yet";
+  let myGroupsText =
+    community.id === "california-general"
+      ? "All members of Amicus are in this community"
+      : "You haven't joined a local group here yet";
   if (myGroups.length === 1) myGroupsText = `Includes your group: ${myGroups[0]}`;
   else if (myGroups.length > 1) myGroupsText = `Includes your groups: ${myGroups.join(" · ")}`;
   return {
