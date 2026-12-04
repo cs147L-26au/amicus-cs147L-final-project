@@ -10,7 +10,7 @@ import GroupTabs, { GroupTab } from "@/components/GroupTabs";
 import MemberList from "@/components/MemberList";
 import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
-import { isBuiltInGroup } from "@/data/groups";
+import { isBuiltInGroup, ledByText } from "@/data/groups";
 import { colors, radius, spacing, typography, layout } from "@/constants/theme";
 
 const isGroupTab = (value: unknown): value is GroupTab =>
@@ -44,10 +44,10 @@ export default function GroupPageScreen() {
   const myName = username || "flower64"; // same fallback as the chat and Profile
   const isLeader = ledGroupIds.includes(group.id);
   const startedByMe = !isBuiltInGroup(group.id);
-  const leaderName = group.leader === myName ? "you" : group.leader;
+  const ledBy = ledByText(group, myName, isLeader);
   const membersText = startedByMe
-    ? `New group  ·  Led by ${leaderName}`
-    : `${group.memberCount} members  ·  Led by ${leaderName}`;
+    ? `New group  ·  ${ledBy}`
+    : `${group.memberCount} members  ·  ${ledBy}`;
 
   // "Tuesdays · 7:00 pm" -> "7:00 pm". New groups only have "7pm Wednesdays".
   const handleLeave = () => {

@@ -7,19 +7,25 @@ import Icon from "@/components/Icon";
 import InputField from "@/components/InputField";
 import SelectField from "@/components/SelectField";
 import TopAppBar from "@/components/TopAppBar";
-import { GROUPS } from "@/data/groups";
 import { colors, spacing, layout } from "@/constants/theme";
 import { useUser } from "@/context/UserContext";
 
 const NEW_GROUP = "Create a new group";
-const GROUP_OPTIONS = [NEW_GROUP, ...GROUPS.map((group) => group.name)];
 
 // Loose check: something@something.something
 const isEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text.trim());
 
 // A3 · Application (A3a menu open, A3b new group, A3c existing group)
 export default function ApplicationScreen() {
-  const { submitLeaderApplication } = useUser();
+  const { submitLeaderApplication, joinedGroupIds, ledGroupIds, findGroup } =
+    useUser();
+  // You can start a new group, or apply to lead one you're already in
+  // (not one you already lead).
+  const myGroups = joinedGroupIds
+    .filter((id) => !ledGroupIds.includes(id))
+    .map((id) => findGroup(id))
+    .filter((found) => found !== undefined);
+  const groupOptions = [NEW_GROUP, ...myGroups.map((found) => found.name)];
   const [group, setGroup] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [city, setCity] = useState("");
@@ -38,7 +44,7 @@ export default function ApplicationScreen() {
   const showInfo = () => {
     Alert.alert(
       "Group leader application",
-      "Pick a group you want to lead, or start a new one. The Amicus team reviews every application and will email you with an update.",
+      "Pick one of your groups to lead, or start a new one. Join a group on Search to see it here. The Amicus team reviews every application and will email you with an update.",
     );
   };
 
@@ -46,6 +52,9 @@ export default function ApplicationScreen() {
     if (!canSubmit || group === null) return;
     submitLeaderApplication({
       groupName: isNewGroup ? groupName.trim() : group,
+      groupId: isNewGroup
+        ? undefined
+        : myGroups.find((found) => found.name === group)?.id,
       isNewGroup,
       city: city.trim(),
       referrals: referrals.trim(),
@@ -91,7 +100,7 @@ export default function ApplicationScreen() {
           <SelectField
             label="Which group?"
             placeholder="Select a group"
-            options={GROUP_OPTIONS}
+            options={groupOptions}
             value={group}
             open={menuOpen}
             onToggle={() => setMenuOpen((open) => !open)}

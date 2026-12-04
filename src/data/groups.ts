@@ -1,5 +1,6 @@
-// Hard-coded group data from the Figma prototype (see README "Hard-coded Items").
-// Later this can come from Supabase instead.
+// The 3 groups from the Figma prototype are built in here (see README
+// "Hard-coded Items"). Every other group comes from the Supabase "groups"
+// table (see src/lib/groups.ts and supabase/seed_example_data.sql).
 
 import { ImageSourcePropType } from "react-native";
 
@@ -23,7 +24,62 @@ export type Group = {
   photo: ImageSourcePropType; // header photo on Group details and Home cards
   firstSession: string; // shown in the "You joined" notification, e.g. "Nov 3, 7pm"
   sessions: Session[];
+  // Where it meets and what it's for. Groups people start don't have these.
+  state?: string; // "California"
+  county?: string; // "Santa Clara County", same names as sign-up
+  caseType?: string; // one of CASE_TYPES in src/data/caseOptions.ts
+  // Ask the Community communities it belongs to. Leave out to use the
+  // state's community for its case type (src/data/communities.ts).
+  communityIds?: string[];
 };
+
+// Group photos in assets/images. Groups in Supabase name one of these.
+export const GROUP_PHOTOS: Record<string, ImageSourcePropType> = {
+  courthouse: require("../../assets/images/group-courthouse.jpg"),
+  "san-jose": require("../../assets/images/group-san-jose.jpg"),
+  "mountain-view": require("../../assets/images/group-mountain-view.jpg"),
+};
+
+// One row of the Supabase "groups" table.
+export type GroupRow = {
+  id: string;
+  name: string;
+  state: string;
+  county: string;
+  city: string;
+  case_type: string;
+  tag: string;
+  schedule_short: string;
+  schedule_long: string;
+  location: string;
+  address: string;
+  member_count: number;
+  leader: string;
+  about: string;
+  photo: string;
+  first_session: string;
+  sessions: Session[];
+};
+
+export const groupFromRow = (row: GroupRow): Group => ({
+  id: row.id,
+  name: row.name,
+  scheduleShort: row.schedule_short,
+  scheduleLong: row.schedule_long,
+  city: row.city,
+  location: row.location,
+  address: row.address,
+  memberCount: row.member_count,
+  leader: row.leader,
+  about: row.about,
+  tags: [row.tag],
+  photo: GROUP_PHOTOS[row.photo] ?? GROUP_PHOTOS.courthouse,
+  firstSession: row.first_session,
+  sessions: row.sessions ?? [],
+  state: row.state,
+  county: row.county,
+  caseType: row.case_type,
+});
 
 export const GROUPS: Group[] = [
   {
@@ -38,8 +94,12 @@ export const GROUPS: Group[] = [
     leader: "sunnyday",
     about:
       "A weekly peer group for people handling their own divorce case. Members swap tips on paperwork and hearings, and support each other through the process.",
-    tags: ["Divorce", "Nearby"],
-    photo: require("../../assets/images/group-courthouse.jpg"),
+    tags: ["Family Law", "Divorce"],
+    photo: GROUP_PHOTOS.courthouse,
+    state: "California",
+    county: "Santa Clara County",
+    caseType: "Family Law",
+    communityIds: ["california-divorce", "california-family-law"],
     firstSession: "Nov 3, 7pm",
     sessions: [
       { id: "pad-nov-3", label: "Tue, Nov 3" },
@@ -58,8 +118,11 @@ export const GROUPS: Group[] = [
     leader: "maplewood",
     about:
       "A peer group for people working through family law cases on their own, like custody, support, and visitation. Bring your questions and leave with a plan for your next step.",
-    tags: ["Custody"],
-    photo: require("../../assets/images/group-san-jose.jpg"),
+    tags: ["Family Law", "Custody"],
+    photo: GROUP_PHOTOS["san-jose"],
+    state: "California",
+    county: "Santa Clara County",
+    caseType: "Family Law",
     firstSession: "Nov 4, 6pm",
     sessions: [
       { id: "sjfl-nov-4", label: "Wed, Nov 4" },
@@ -78,8 +141,12 @@ export const GROUPS: Group[] = [
     leader: "bluejay",
     about:
       "A small, welcoming group for people going through a divorce without a lawyer. Members share what worked for them, from filling out forms to getting ready for court.",
-    tags: ["Divorce", "Nearby"],
-    photo: require("../../assets/images/group-mountain-view.jpg"),
+    tags: ["Family Law", "Divorce"],
+    photo: GROUP_PHOTOS["mountain-view"],
+    state: "California",
+    county: "Santa Clara County",
+    caseType: "Family Law",
+    communityIds: ["california-divorce", "california-family-law"],
     firstSession: "Nov 5, 6:30pm",
     sessions: [
       { id: "mvd-nov-5", label: "Thu, Nov 5" },
@@ -88,13 +155,22 @@ export const GROUPS: Group[] = [
   },
 ];
 
+// "Led by sunnyday", "Led by you", or "Led by sunnyday and you" once you
+// become a leader of a group someone else started.
+export function ledByText(group: Group, myName: string, iLeadThisGroup: boolean) {
+  if (group.leader === myName) return "Led by you";
+  if (iLeadThisGroup) return `Led by ${group.leader} and you`;
+  return `Led by ${group.leader}`;
+}
+
 export function getGroup(id: string | undefined): Group | undefined {
   return GROUPS.find((group) => group.id === id);
 }
 
-// True for the groups above. False for groups people started (Task 4).
+// True for the groups above and the ones in Supabase. False for groups
+// people started (Task 4), whose ids start with "new-".
 export function isBuiltInGroup(groupId: string): boolean {
-  return GROUPS.some((group) => group.id === groupId);
+  return !groupId.startsWith("new-");
 }
 
 // First session dates for the prototype week in Figma (Mon Nov 2 to Sun Nov 8).

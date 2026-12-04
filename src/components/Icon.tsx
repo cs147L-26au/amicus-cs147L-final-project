@@ -76,6 +76,14 @@ const ICONS = {
     { d: "M16 17H8" },
     { d: "M10 9H8" },
   ],
+  // Scales of justice (Small Claims communities)
+  scale: [
+    { d: "M16 16L19 8L22 16C21.13 16.65 20.08 17 19 17C17.92 17 16.87 16.65 16 16Z" },
+    { d: "M2 16L5 8L8 16C7.13 16.65 6.08 17 5 17C3.92 17 2.87 16.65 2 16Z" },
+    { d: "M7 21H17" },
+    { d: "M12 3V21" },
+    { d: "M3 7H5C7 7 10 6 12 5C14 6 17 7 19 7H21" },
+  ],
   // Two people, a parent and a child (California Family Law community)
   family: [
     { d: "M5 7A4 4 0 1 0 13 7A4 4 0 1 0 5 7Z" },

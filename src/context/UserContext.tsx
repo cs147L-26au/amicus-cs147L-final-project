@@ -9,6 +9,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { ChatMessage } from "@/data/messages";
 import { describeSchedule, GROUPS, Group } from "@/data/groups";
+import { fetchGroupsById } from "@/lib/groups";
 
 // Builds the card for a group the person is starting (Task 4). Used when they
 // apply, when they tap Create, and when the app loads it back from Supabase.
@@ -88,8 +89,11 @@ type UserContextValue = {
   leaderApplication: LeaderApplication | null;
   ledGroupIds: string[];
   findGroup: (groupId: string | undefined) => Group | undefined;
+  // Keeps groups loaded from Supabase (Search), so findGroup knows them.
+  rememberGroups: (groups: Group[]) => void;
   submitLeaderApplication: (application: {
     groupName: string;
+    groupId?: string; // an existing group you're in (leave out for a new group)
     isNewGroup: boolean;
     city: string;
     referrals: string;
@@ -126,6 +130,17 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [ledGroupIds, setLedGroupIds] = useState<string[]>([]);
   // Groups the person started. The built-in ones stay in src/data/groups.ts.
   const [createdGroups, setCreatedGroups] = useState<Group[]>([]);
+  // Groups from the Supabase "groups" table that we've loaded so far, by id.
+  const [savedGroups, setSavedGroups] = useState<Record<string, Group>>({});
+
+  const rememberGroups = (groups: Group[]) => {
+    if (groups.length === 0) return;
+    setSavedGroups((prev) => {
+      const next = { ...prev };
+      groups.forEach((group) => (next[group.id] = group));
+      return next;
+    });
+  };
 
   // 1. On launch, check for a saved login, then listen for log in / log out.
   useEffect(() => {
@@ -185,6 +200,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
         .select("group_id")
         .eq("user_id", userId);
       const joinedIds = (memberships ?? []).map((row) => row.group_id);
+      // Load the joined groups that live in Supabase, for Home and Communities.
+      const joinedSavedGroups = await fetchGroupsById(joinedIds);
+      rememberGroups(joinedSavedGroups);
 
       // Group leader (Task 4): skip rejected or deleted applications.
       //   "approved" = waiting on the person (set up the new group, or Accept / Reject)
@@ -231,7 +249,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
           groupId: waiting.group_id,
           groupName:
             waiting.new_group_name ??
-            GROUPS.find((group) => group.id === waiting.group_id)?.name ??
+            [...GROUPS, ...joinedSavedGroups].find(
+              (group) => group.id === waiting.group_id,
+            )?.name ??
             "",
           isNewGroup: Boolean(waiting.new_group_name),
         });
@@ -356,9 +376,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
     setChannelIcons((prev) => ({ ...prev, [`${groupId}/${channelId}`]: icon }));
   };
 
-  // Looks in the built-in groups first, then the groups this person created.
+  // Looks in the built-in groups first, then the ones loaded from Supabase,
+  // then the groups this person created.
   const findGroup = (groupId: string | undefined) =>
     GROUPS.find((group) => group.id === groupId) ??
+    (groupId ? savedGroups[groupId] : undefined) ??
     createdGroups.find((group) => group.id === groupId);
 
   // Changes the status (and any other columns) of one of this person's applications.
@@ -383,12 +405,14 @@ export function UserProvider({ children }: { children: ReactNode }) {
   // the app can jump to "1 week later" (Figma 4c / 4d).
   const submitLeaderApplication = ({
     groupName,
+    groupId: existingGroupId,
     isNewGroup,
     city,
     referrals,
     contactEmail,
   }: {
     groupName: string;
+    groupId?: string;
     isNewGroup: boolean;
     city: string;
     referrals: string;
@@ -412,7 +436,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
       // Put it first, so it sits at the top of Home as in Figma 5.
       setJoinedGroupIds((prev) => [groupId, ...prev]);
     } else {
-      const group = GROUPS.find((g) => g.name === groupName);
+      const group = findGroup(existingGroupId);
       if (!group) return;
       groupId = group.id;
       joinGroup(groupId); // leaders are members too (does nothing if already joined)
@@ -530,6 +554,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         leaderApplication,
         ledGroupIds,
         findGroup,
+        rememberGroups,
         submitLeaderApplication,
         finishNewGroup,
         deleteNewGroup,

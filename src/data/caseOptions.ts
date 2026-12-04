@@ -12,4 +12,6 @@ export const COUNTIES = [
 
 export const CASE_TYPES = ["Family Law", "Custody", "Small claims", "Housing and eviction", "Not sure yet"];
 
-export const GROUP_FILTERS = ["All", "Divorce", "Custody", "Nearby"];
+// Filter chips on "Groups for you": one per case type. Matches the "tag" of
+// each group (src/data/groups.ts and the Supabase "groups" table).
+export const GROUP_FILTERS = ["All", "Family Law", "Custody", "Small claims", "Housing"];

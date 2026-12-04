@@ -11,6 +11,7 @@ import JoinedNotification from "@/components/JoinedNotification";
 import MemberList from "@/components/MemberList";
 import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
+import { ledByText } from "@/data/groups";
 import { colors, spacing, typography, layout } from "@/constants/theme";
 
 // S6 · Group details. Opened from "Groups for you" with the group's id as a param.
@@ -19,7 +20,8 @@ import { colors, spacing, typography, layout } from "@/constants/theme";
 // turns into "Joined", the tabs unlock, and a notification slides in at the top.
 export default function GroupDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { joinedGroupIds, joinGroup, leaveGroup, ledGroupIds, findGroup } = useUser();
+  const { joinedGroupIds, joinGroup, leaveGroup, ledGroupIds, findGroup, username } =
+    useUser();
   const [showNotification, setShowNotification] = useState(false);
   const [mapDragging, setMapDragging] = useState(false);
   const [activeTab, setActiveTab] = useState<GroupTab>("about");
@@ -69,7 +71,11 @@ export default function GroupDetailsScreen() {
     content = (
       <GroupAbout
         group={group}
-        membersText={`${group.memberCount} members · Led by ${group.leader}`}
+        membersText={`${group.memberCount} members · ${ledByText(
+          group,
+          username || "flower64", // same fallback as the chat and Profile
+          ledGroupIds.includes(group.id),
+        )}`}
         onMapDragChange={setMapDragging}
       />
     );

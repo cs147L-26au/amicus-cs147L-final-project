@@ -10,6 +10,7 @@ import {
   type Community as CommunityData,
 } from "@/data/communities";
 import { useUser } from "@/context/UserContext";
+import type { Group } from "@/data/groups";
 
 type Community = {
   id: string;
@@ -25,8 +26,8 @@ type Community = {
 // myGroups = names of your joined groups that belong to this community.
 const toCard = (community: CommunityData, myGroups: string[]): Community => {
   let myGroupsText =
-    community.id === "california-general"
-      ? "All members of Amicus are in this community"
+    community.id.endsWith("-general")
+      ? `Everyone on Amicus in ${community.state} is in this community`
       : "You haven't joined a local group here yet";
   if (myGroups.length === 1) myGroupsText = `Includes your group: ${myGroups[0]}`;
   else if (myGroups.length > 1) myGroupsText = `Includes your groups: ${myGroups.join(" · ")}`;
@@ -43,12 +44,15 @@ const toCard = (community: CommunityData, myGroups: string[]): Community => {
 
 export default function AskTheCommunityScreen() {
   const router = useRouter();
-  const { joinedGroupIds, findGroup } = useUser();
-  // The community of each group you've joined, plus California General
+  const { joinedGroupIds, findGroup, caseInfo } = useUser();
+  // The community of each group you've joined, plus your state's General
   // (same joined list as Home), so this updates when you join or leave a group.
-  const communities = getMyCommunities(joinedGroupIds).map(
+  const joinedGroups = joinedGroupIds
+    .map((groupId) => findGroup(groupId))
+    .filter((group): group is Group => Boolean(group));
+  const communities = getMyCommunities(joinedGroups, caseInfo?.state).map(
     (community) => {
-      const myGroups = getMyGroupIdsInCommunity(community, joinedGroupIds)
+      const myGroups = getMyGroupIdsInCommunity(community, joinedGroups)
         .map((groupId) => findGroup(groupId)?.name)
         .filter((name): name is string => Boolean(name));
       return toCard(community, myGroups);
@@ -104,7 +108,7 @@ export default function AskTheCommunityScreen() {
           <View style={styles.intro}>
             <Text style={styles.introTitle}>Ask the Community</Text>
             <Text style={styles.introDescription}>
-              You are added to larger communities based on the case type you choose. Post questions and get
+              You are added to larger communities based on the groups you join. Post questions and get
               advice from other members.
             </Text>
           </View>
@@ -115,7 +119,7 @@ export default function AskTheCommunityScreen() {
             <FlatList
               data={communities}
               renderItem={renderCommunity}
-              extraData={joinedGroupIds} // re-draw when you join or leave a group
+              extraData={joinedGroups} // re-draw when you join or leave a group
               keyExtractor={(item) => item.id}
               scrollEnabled={false}
               ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
