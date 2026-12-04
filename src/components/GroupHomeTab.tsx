@@ -18,31 +18,40 @@ export default function GroupHomeTab({
   group: Group;
   routeBase: "/home" | "/search";
 }) {
-  const { username, ledGroupIds, channelIcons } = useUser();
-  const [latestMessage, setLatestMessage] = useState<ChatMessage | null>(null);
+  const { username, ledGroupIds, channelIcons, sentMessages } = useUser();
+  // The newest saved message in each channel, by channel id.
+  const [latestMessages, setLatestMessages] = useState<
+    Record<string, ChatMessage | null>
+  >({});
   const myName = username || "flower64"; // same fallback as the chat and Profile
   const isLeader = ledGroupIds.includes(group.id);
   const startedByMe = !isBuiltInGroup(group.id);
   const time = group.scheduleLong.split(" · ")[1] ?? group.scheduleShort.split(" ")[0];
   const nextSession = group.sessions[0];
 
-  // Keep the #general preview current after returning from a channel.
+  // Keep the channel previews current after returning from a channel.
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      fetchLatestMessage(group.id).then((message) => {
-        if (active) setLatestMessage(message);
-      });
+      for (const channel of getChannels(group)) {
+        fetchLatestMessage(group.id, channel.id).then((message) => {
+          if (active)
+            setLatestMessages((prev) => ({ ...prev, [channel.id]: message }));
+        });
+      }
       return () => {
         active = false;
       };
-    }, [group.id]),
+    }, [group]),
   );
 
   const previewFor = (channel: Channel) => {
     const starters = getStarterMessages(group.id, myName, channel.id);
+    const onPhone = sentMessages[`${group.id}/${channel.id}`] ?? [];
     const last =
-      (channel.id === "general" ? latestMessage : null) ?? starters[starters.length - 1];
+      onPhone[onPhone.length - 1] ??
+      latestMessages[channel.id] ??
+      starters[starters.length - 1];
     if (last) return `${last.username}: ${last.text}`;
     return channel.leaderOnly ? "No announcements yet." : "No messages yet. Say hi to your group!";
   };

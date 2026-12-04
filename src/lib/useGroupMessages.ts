@@ -9,9 +9,17 @@ type MessageRow = {
   username: string;
   text: string;
   created_at: string;
+  channel?: string; // "general" or "announcements" (see src/data/channels.ts)
 };
 
 const COLUMNS = "id, user_id, username, text, created_at";
+
+// Until supabase/announcements.sql is run, the messages table has no
+// "channel" column. Then every saved message counts as #general, and other
+// channels have no saved messages (the chat screen keeps them on the phone).
+// 42703 = Postgres "no such column", PGRST204 = Supabase "no such column".
+const isMissingChannelColumn = (error: { code?: string } | null) =>
+  error?.code === "42703" || error?.code === "PGRST204";
 
 const toChatMessage = (row: MessageRow): ChatMessage => ({
   id: String(row.id),
@@ -21,29 +29,46 @@ const toChatMessage = (row: MessageRow): ChatMessage => ({
   userId: row.user_id,
 });
 
-// The newest saved message in a group, for the #general preview on the group
-// page. One request, no live updates. Returns null if there isn't one yet.
-export async function fetchLatestMessage(
+// The newest saved messages in one channel, newest first.
+async function loadMessages(
   groupId: string,
-): Promise<ChatMessage | null> {
-  const { data, error } = await supabase
-    .from("messages")
-    .select(COLUMNS)
-    .eq("group_id", groupId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) {
-    console.warn("Loading the latest message failed:", error.message);
-    return null;
+  channelId: string,
+  limit: number,
+): Promise<MessageRow[]> {
+  const query = () =>
+    supabase
+      .from("messages")
+      .select(COLUMNS)
+      .eq("group_id", groupId)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+  let { data, error } = await query().eq("channel", channelId);
+  if (isMissingChannelColumn(error)) {
+    if (channelId !== "general") return [];
+    ({ data, error } = await query());
   }
-  return data ? toChatMessage(data) : null;
+  if (error) console.warn("Loading messages failed:", error.message);
+  return data ?? [];
 }
 
-// Loads a group's saved messages, listens for new ones (Supabase Realtime),
+// The newest saved message in one channel, for the channel previews on the
+// group page. One request, no live updates. Returns null if there isn't one yet.
+export async function fetchLatestMessage(
+  groupId: string,
+  channelId = "general",
+): Promise<ChatMessage | null> {
+  const [row] = await loadMessages(groupId, channelId, 1);
+  return row ? toChatMessage(row) : null;
+}
+
+// Loads one channel's saved messages, listens for new ones (Supabase Realtime),
 // and sends yours. Messages are saved in Supabase, so they're still there
 // after the app closes.
-export function useGroupMessages(groupId: string | undefined) {
+export function useGroupMessages(
+  groupId: string | undefined,
+  channelId = "general",
+) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   // Each sender's duck, by user id (null = they haven't picked one).
@@ -93,22 +118,16 @@ export function useGroupMessages(groupId: string | undefined) {
     setLoading(true);
 
     // 1. Load the newest 200 saved messages.
-    supabase
-      .from("messages")
-      .select(COLUMNS)
-      .eq("group_id", groupId)
-      .order("created_at", { ascending: false })
-      .limit(200)
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error) console.warn("Loading messages failed:", error.message);
-        addRows(data ?? []);
-        setLoading(false);
-      });
+    loadMessages(groupId, channelId, 200).then((rows) => {
+      if (cancelled) return;
+      addRows(rows);
+      setLoading(false);
+    });
 
-    // 2. Listen for new messages in this group while the screen is open.
+    // 2. Listen for new messages in this channel while the screen is open.
+    // Realtime only takes one filter, so the channel is checked below.
     const channel = supabase
-      .channel(`group-chat-${groupId}`)
+      .channel(`group-chat-${groupId}-${channelId}`)
       .on(
         "postgres_changes",
         {
@@ -117,7 +136,10 @@ export function useGroupMessages(groupId: string | undefined) {
           table: "messages",
           filter: `group_id=eq.${groupId}`,
         },
-        (payload) => addRows([payload.new as MessageRow]),
+        (payload) => {
+          const row = payload.new as MessageRow;
+          if ((row.channel ?? "general") === channelId) addRows([row]);
+        },
       )
       .subscribe();
 
@@ -126,18 +148,21 @@ export function useGroupMessages(groupId: string | undefined) {
       cancelled = true;
       supabase.removeChannel(channel);
     };
-  }, [groupId]);
+  }, [groupId, channelId]);
 
   // Saves a message. Returns false if it didn't send (no internet, not a member...).
   const sendMessage = async (text: string) => {
     if (!groupId) return false;
-    const { data, error } = await supabase
-      .from("messages")
-      .insert({ group_id: groupId, text }) // the database fills in user_id and username
-      .select(COLUMNS)
-      .single();
-    if (error) {
-      console.warn("Sending message failed:", error.message);
+    // the database fills in user_id and username
+    const insert = (row: Record<string, string>) =>
+      supabase.from("messages").insert(row).select(COLUMNS).single();
+
+    let { data, error } = await insert({ group_id: groupId, channel: channelId, text });
+    if (isMissingChannelColumn(error) && channelId === "general") {
+      ({ data, error } = await insert({ group_id: groupId, text }));
+    }
+    if (error || !data) {
+      if (error) console.warn("Sending message failed:", error.message);
       return false;
     }
     addRows([data]);

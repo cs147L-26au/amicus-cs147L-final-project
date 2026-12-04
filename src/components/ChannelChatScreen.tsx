@@ -23,8 +23,8 @@ import { useGroupMessages } from "@/lib/useGroupMessages"; // NEW
 import { colors, spacing, typography, layout } from "@/constants/theme";
 
 // G2 · Group chat, one channel at a time (?channel=general or announcements).
-// #general messages are saved in Supabase and arrive live. #announcements only
-// has the starter posts for now, since the messages table has no channel column.
+// Messages in every channel are saved in Supabase and arrive live. Only the
+// group's leader can post in #announcements.
 export default function ChannelChatScreen({
   routeBase,
 }: {
@@ -34,17 +34,24 @@ export default function ChannelChatScreen({
     id: string;
     channel?: string;
   }>();
-  const { session, username, findGroup, ledGroupIds, channelIcons } = useUser();
+  const {
+    session,
+    username,
+    findGroup,
+    ledGroupIds,
+    channelIcons,
+    sentMessages,
+    sendMessage: keepOnPhone,
+  } = useUser();
   const myUserId = session?.user.id;
   const group = findGroup(id);
   const channel = group ? getChannel(group, channelId) : null;
-  const isGeneral = channel?.id === "general";
-  // NEW: saved messages for this group (hooks must run before the early return below)
+  // Saved messages for this channel (hooks must run before the early return below)
   const {
     messages: savedMessages,
     loading,
     sendMessage,
-  } = useGroupMessages(isGeneral ? group?.id : undefined);
+  } = useGroupMessages(group?.id, channel?.id);
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -59,24 +66,33 @@ export default function ChannelChatScreen({
 
   // Same fallback name as the Profile screen
   const myName = username || "flower64";
+  const localKey = `${group.id}/${channel.id}`;
   const messages = [
     ...getStarterMessages(group.id, myName, channel.id),
-    ...(isGeneral ? savedMessages : []), // NEW
+    // Saved and on-phone messages, oldest first
+    ...[...savedMessages, ...(sentMessages[localKey] ?? [])].sort((a, b) =>
+      (a.createdAt ?? "").localeCompare(b.createdAt ?? ""),
+    ),
   ];
 
   // Title from Figma: "# general". Uses the icon picked on Channel info, if any.
   const icon = channelIcons[`${group.id}/${channel.id}`] ?? channel.icon;
-  const canPost = !channel.leaderOnly || ledGroupIds.includes(group.id);
+  const iLeadThisGroup = ledGroupIds.includes(group.id);
+  const canPost = !channel.leaderOnly || iLeadThisGroup;
   const channelInfoPath =
     routeBase === "/home" ? "/home/channel-info" : "/search/channel-info";
 
-  // NEW: clear the box right away; if sending fails, put the text back.
+  // Clear the box right away. If saving fails, an announcement still shows in
+  // the chat (kept on this phone until Supabase has a channel column), and a
+  // #general message goes back in the box so it can be sent again.
   const handleSend = async () => {
     const text = draft.trim();
     if (!text) return;
     setDraft("");
     const sent = await sendMessage(text);
-    if (!sent) {
+    if (!sent && channel.leaderOnly) {
+      keepOnPhone(localKey, text);
+    } else if (!sent) {
       setDraft(text);
       Alert.alert("Message not sent", "Check your connection and try again.");
     }
@@ -124,7 +140,9 @@ export default function ChannelChatScreen({
               ? message.userId === myUserId
               : message.username === myName;
             if (isMine) type = "Outgoing";
-            else if (message.username === group.leader) type = "Leader";
+            // Only leaders can post in #announcements, so everyone there is one.
+            else if (channel.leaderOnly || message.username === group.leader)
+              type = "Leader";
             return (
               <ChatBubble
                 key={message.id}
@@ -136,8 +154,8 @@ export default function ChannelChatScreen({
             );
           })}
           {/* NEW: small spinner while saved messages load */}
-          {isGeneral && loading ? <ActivityIndicator color={colors.slate} /> : null}
-          {messages.length === 0 && !(isGeneral && loading) ? (
+          {loading ? <ActivityIndicator color={colors.slate} /> : null}
+          {messages.length === 0 && !loading ? (
             <Text style={styles.empty}>
               {channel.leaderOnly
                 ? "No announcements yet."
@@ -147,20 +165,18 @@ export default function ChannelChatScreen({
         </ScrollView>
 
         <View style={styles.composer}>
-          {!canPost ? (
-            <Text style={styles.readOnly}>
-              Only {group.leader} (leader) can post announcements.
-            </Text>
-          ) : isGeneral ? (
+          {canPost ? (
             <MessageComposer
               value={draft}
               onChangeText={setDraft}
               onSend={handleSend}
+              placeholder={
+                channel.leaderOnly ? "Post an announcement" : undefined
+              }
             />
           ) : (
-            // Leaders' announcements need a channel column in Supabase first.
             <Text style={styles.readOnly}>
-              Posting announcements is coming soon. Use #general for now.
+              Only {group.leader} (leader) can post announcements.
             </Text>
           )}
         </View>

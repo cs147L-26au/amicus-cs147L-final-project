@@ -76,9 +76,10 @@ type UserContextValue = {
   joinedGroupIds: string[];
   joinGroup: (groupId: string) => void;
   leaveGroup: (groupId: string) => void;
-  // Group chat (demo): messages you sent, by group id. Kept in memory only.
+  // Messages that couldn't be saved to Supabase, by "groupId/channelId".
+  // Kept in memory only, so they reset when the app closes.
   sentMessages: Record<string, ChatMessage[]>;
-  sendMessage: (groupId: string, text: string) => void;
+  sendMessage: (key: string, text: string) => void;
   // Channel icons people picked on Channel info, by "groupId/channelId".
   // Kept in memory only, so they reset when the app closes.
   channelIcons: Record<string, string>;
@@ -334,16 +335,20 @@ export function UserProvider({ children }: { children: ReactNode }) {
       });
   };
 
-  // Demo chat: not saved to Supabase yet, so messages reset when the app closes.
-  const sendMessage = (groupId: string, text: string) => {
+  // Keeps a message on the phone when it couldn't be saved to Supabase.
+  // key is "groupId/channelId". Resets when the app closes.
+  const sendMessage = (key: string, text: string) => {
     const message: ChatMessage = {
-      id: `${groupId}-${Date.now()}`,
+      id: `local-${key}-${Date.now()}`,
       username: username || "flower64",
       text,
+      createdAt: new Date().toISOString(),
+      userId,
+      avatarId,
     };
     setSentMessages((prev) => ({
       ...prev,
-      [groupId]: [...(prev[groupId] ?? []), message],
+      [key]: [...(prev[key] ?? []), message],
     }));
   };
 
