@@ -33,11 +33,27 @@ const ANNOUNCEMENTS: Channel = {
 // Icons people can pick on Channel info ("Change icon").
 export const CHANNEL_ICONS = ["#", "📢", "💡", "💬", "📅", "⭐"];
 
-export function getChannels(group: Group): Channel[] {
-  return isBuiltInGroup(group.id) ? [ANNOUNCEMENTS, GENERAL] : [GENERAL];
+// `added` = channels the group's leader added (Supabase, src/lib/groupChannels.ts).
+export function getChannels(group: Group, added: Channel[] = []): Channel[] {
+  const builtIn = isBuiltInGroup(group.id)
+    ? [ANNOUNCEMENTS, GENERAL]
+    : [GENERAL];
+  return [...builtIn, ...added];
 }
 
 // Falls back to #general for a missing or unknown channel id.
-export function getChannel(group: Group, channelId: string | undefined): Channel {
-  return getChannels(group).find((channel) => channel.id === channelId) ?? GENERAL;
+export function getChannel(
+  group: Group,
+  channelId: string | undefined,
+  added: Channel[] = [],
+): Channel {
+  return (
+    getChannels(group, added).find((channel) => channel.id === channelId) ??
+    GENERAL
+  );
+}
+
+// True for #general and #announcements, which every app already knows about.
+export function isBuiltInChannel(channelId: string | undefined): boolean {
+  return !channelId || channelId === "general" || channelId === "announcements";
 }

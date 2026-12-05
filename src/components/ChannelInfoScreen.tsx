@@ -7,6 +7,7 @@ import MemberList from "@/components/MemberList";
 import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
 import { CHANNEL_ICONS, getChannel } from "@/data/channels";
+import { useGroupChannels } from "@/lib/groupChannels";
 import { colors, radius, spacing, typography, layout } from "@/constants/theme";
 
 // G2c · Channel info. Opened from the (i) button in a channel's chat.
@@ -18,6 +19,7 @@ export default function ChannelInfoScreen() {
   const { findGroup, channelIcons, setChannelIcon } = useUser();
   const [pickingIcon, setPickingIcon] = useState(false);
   const group = findGroup(id);
+  const { channels: addedChannels } = useGroupChannels(group?.id);
 
   if (!group) {
     return (
@@ -28,7 +30,7 @@ export default function ChannelInfoScreen() {
     );
   }
 
-  const channel = getChannel(group, channelId);
+  const channel = getChannel(group, channelId, addedChannels);
   const icon = channelIcons[`${group.id}/${channel.id}`] ?? channel.icon;
 
   return (
@@ -47,7 +49,9 @@ export default function ChannelInfoScreen() {
               accessibilityRole="button"
               accessibilityState={{ expanded: pickingIcon }}
               hitSlop={8}>
-              <Text style={styles.link}>{pickingIcon ? "Done" : "Change icon"}</Text>
+              <Text style={styles.link}>
+                {pickingIcon ? "Done" : "Change icon"}
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -64,7 +68,10 @@ export default function ChannelInfoScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Use ${choice} as the icon`}
                   accessibilityState={{ selected }}
-                  style={[styles.iconChoice, selected && styles.iconChoiceSelected]}>
+                  style={[
+                    styles.iconChoice,
+                    selected && styles.iconChoiceSelected,
+                  ]}>
                   <ChannelIcon icon={choice} size={40} />
                 </Pressable>
               );

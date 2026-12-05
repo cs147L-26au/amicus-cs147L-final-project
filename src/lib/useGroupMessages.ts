@@ -2,17 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { ChatMessage } from "@/data/messages";
 
-// One row of the Supabase "messages" table (only the columns we read).
 type MessageRow = {
   id: number;
   user_id: string;
   username: string;
   text: string;
   created_at: string;
-  channel?: string; // "general" or "announcements" (see src/data/channels.ts)
+  channel: string; // "general" or "announcements" (see src/data/channels.ts)
 };
 
-const COLUMNS = "id, user_id, username, text, created_at";
+const COLUMNS = "id, user_id, username, text, created_at, channel";
 
 // Until supabase/announcements.sql is run, the messages table has no
 // "channel" column. Then every saved message counts as #general, and other
@@ -40,8 +39,9 @@ async function loadMessages(
       .from("messages")
       .select(COLUMNS)
       .eq("group_id", groupId)
+      .eq("channel", channelId)
       .order("created_at", { ascending: false })
-      .limit(limit);
+      .limit(200);
 
   let { data, error } = await query().eq("channel", channelId);
   if (isMissingChannelColumn(error)) {
@@ -77,7 +77,9 @@ export function useGroupMessages(
 
   // Looks up the profile photos of senders we haven't seen yet, in one request.
   const loadAvatars = async (userIds: string[]) => {
-    const missing = [...new Set(userIds)].filter((id) => id && !askedFor.current.has(id));
+    const missing = [...new Set(userIds)].filter(
+      (id) => id && !askedFor.current.has(id),
+    );
     if (missing.length === 0) return;
     missing.forEach((id) => askedFor.current.add(id));
     const { data, error } = await supabase
@@ -138,7 +140,7 @@ export function useGroupMessages(
         },
         (payload) => {
           const row = payload.new as MessageRow;
-          if ((row.channel ?? "general") === channelId) addRows([row]);
+          if (row.channel === channelId) addRows([row]); // skip the other channel
         },
       )
       .subscribe();
@@ -157,7 +159,11 @@ export function useGroupMessages(
     const insert = (row: Record<string, string>) =>
       supabase.from("messages").insert(row).select(COLUMNS).single();
 
-    let { data, error } = await insert({ group_id: groupId, channel: channelId, text });
+    let { data, error } = await insert({
+      group_id: groupId,
+      channel: channelId,
+      text,
+    });
     if (isMissingChannelColumn(error) && channelId === "general") {
       ({ data, error } = await insert({ group_id: groupId, text }));
     }

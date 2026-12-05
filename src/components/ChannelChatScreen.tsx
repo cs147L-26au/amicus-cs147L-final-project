@@ -17,7 +17,8 @@ import Icon from "@/components/Icon";
 import MessageComposer from "@/components/MessageComposer";
 import TopAppBar from "@/components/TopAppBar";
 import { useUser } from "@/context/UserContext";
-import { getChannel } from "@/data/channels";
+import { getChannel, isBuiltInChannel } from "@/data/channels";
+import { useGroupChannels } from "@/lib/groupChannels";
 import { getStarterMessages } from "@/data/messages";
 import { useGroupMessages } from "@/lib/useGroupMessages"; // NEW
 import { colors, spacing, typography, layout } from "@/constants/theme";
@@ -45,13 +46,18 @@ export default function ChannelChatScreen({
   } = useUser();
   const myUserId = session?.user.id;
   const group = findGroup(id);
-  const channel = group ? getChannel(group, channelId) : null;
+  // Channels the leader added. Until they load, an added channel isn't known
+  // yet, so wait instead of showing #general.
+  const { channels: addedChannels, loading: channelsLoading } =
+    useGroupChannels(group?.id);
+  const waitingForChannel = channelsLoading && !isBuiltInChannel(channelId);
+  const channel = group ? getChannel(group, channelId, addedChannels) : null;
   // Saved messages for this channel (hooks must run before the early return below)
   const {
     messages: savedMessages,
     loading,
     sendMessage,
-  } = useGroupMessages(group?.id, channel?.id);
+  } = useGroupMessages(waitingForChannel ? undefined : group?.id, channel?.id);
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -60,6 +66,15 @@ export default function ChannelChatScreen({
       <SafeAreaView style={styles.screen} edges={["top"]}>
         <TopAppBar title="Group chat" />
         <Text style={styles.notFound}>We couldn't find that group.</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (waitingForChannel) {
+    return (
+      <SafeAreaView style={styles.screen} edges={["top"]}>
+        <TopAppBar title="Group chat" />
+        <ActivityIndicator color={colors.slate} style={styles.waiting} />
       </SafeAreaView>
     );
   }
@@ -90,7 +105,7 @@ export default function ChannelChatScreen({
     if (!text) return;
     setDraft("");
     const sent = await sendMessage(text);
-    if (!sent && channel.leaderOnly) {
+    if (!sent && channel.id === "announcements") {
       keepOnPhone(localKey, text);
     } else if (!sent) {
       setDraft(text);
@@ -157,7 +172,7 @@ export default function ChannelChatScreen({
           {loading ? <ActivityIndicator color={colors.slate} /> : null}
           {messages.length === 0 && !loading ? (
             <Text style={styles.empty}>
-              {channel.leaderOnly
+              {channel.id === "announcements"
                 ? "No announcements yet."
                 : "No messages yet. Say hi to your group!"}
             </Text>
@@ -171,12 +186,16 @@ export default function ChannelChatScreen({
               onChangeText={setDraft}
               onSend={handleSend}
               placeholder={
-                channel.leaderOnly ? "Post an announcement" : undefined
+                channel.id === "announcements"
+                  ? "Post an announcement"
+                  : undefined
               }
             />
           ) : (
             <Text style={styles.readOnly}>
-              Only {group.leader} (leader) can post announcements.
+              {channel.id === "announcements"
+                ? `Only ${group.leader} (leader) can post announcements.`
+                : `Only ${group.leader} (leader) can post in #${channel.name}.`}
             </Text>
           )}
         </View>
@@ -220,6 +239,9 @@ const styles = StyleSheet.create({
     color: colors.slate,
     textAlign: "center",
     paddingVertical: spacing.sm,
+  },
+  waiting: {
+    marginTop: spacing.xl,
   },
   notFound: {
     ...typography.bodySmall,

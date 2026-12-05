@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
+import AddChannelSheet from "@/components/AddChannelSheet";
 import ChannelRow from "@/components/ChannelRow";
 import Icon from "@/components/Icon";
 import InfoRow from "@/components/InfoRow";
@@ -8,6 +9,7 @@ import { useUser } from "@/context/UserContext";
 import { Channel, getChannels } from "@/data/channels";
 import { Group, isBuiltInGroup } from "@/data/groups";
 import { ChatMessage, getStarterMessages } from "@/data/messages";
+import { useGroupChannels } from "@/lib/groupChannels";
 import { fetchLatestMessage } from "@/lib/useGroupMessages";
 import { colors, radius, spacing, typography } from "@/constants/theme";
 
@@ -23,17 +25,30 @@ export default function GroupHomeTab({
   const [latestMessages, setLatestMessages] = useState<
     Record<string, ChatMessage | null>
   >({});
+  // Channels the leader added (Supabase), after #general / #announcements
+  const { channels: addedChannels, refresh: refreshChannels } =
+    useGroupChannels(group.id);
+  const channels = getChannels(group, addedChannels);
+  const [addingChannel, setAddingChannel] = useState(false);
   const myName = username || "flower64"; // same fallback as the chat and Profile
   const isLeader = ledGroupIds.includes(group.id);
   const startedByMe = !isBuiltInGroup(group.id);
-  const time = group.scheduleLong.split(" · ")[1] ?? group.scheduleShort.split(" ")[0];
+  const time =
+    group.scheduleLong.split(" · ")[1] ?? group.scheduleShort.split(" ")[0];
   const nextSession = group.sessions[0];
+
+  // Pick up channels added on another phone when you come back to this page.
+  useFocusEffect(
+    useCallback(() => {
+      refreshChannels();
+    }, [refreshChannels]),
+  );
 
   // Keep the channel previews current after returning from a channel.
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      for (const channel of getChannels(group)) {
+      for (const channel of channels) {
         fetchLatestMessage(group.id, channel.id).then((message) => {
           if (active)
             setLatestMessages((prev) => ({ ...prev, [channel.id]: message }));
@@ -42,7 +57,7 @@ export default function GroupHomeTab({
       return () => {
         active = false;
       };
-    }, [group]),
+    }, [group, addedChannels]),
   );
 
   const previewFor = (channel: Channel) => {
@@ -53,7 +68,10 @@ export default function GroupHomeTab({
       latestMessages[channel.id] ??
       starters[starters.length - 1];
     if (last) return `${last.username}: ${last.text}`;
-    return channel.leaderOnly ? "No announcements yet." : "No messages yet. Say hi to your group!";
+    if (channel.id === "announcements") return "No announcements yet.";
+    return channel.leaderOnly
+      ? "No posts yet."
+      : "No messages yet. Say hi to your group!";
   };
 
   return (
@@ -61,14 +79,18 @@ export default function GroupHomeTab({
       {nextSession ? (
         <View style={styles.meetup}>
           <Text style={styles.eyebrow}>Next meetup</Text>
-          <InfoRow icon="calendar" text={`${nextSession.label}  ·  ${time}`} iconColor={colors.ink} />
+          <InfoRow
+            icon="calendar"
+            text={`${nextSession.label}  ·  ${time}`}
+            iconColor={colors.ink}
+          />
           <InfoRow icon="pin" text={group.location} />
         </View>
       ) : null}
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Channels</Text>
-        {getChannels(group).map((channel) => (
+        {channels.map((channel) => (
           <ChannelRow
             key={channel.id}
             name={channel.name}
@@ -86,11 +108,12 @@ export default function GroupHomeTab({
         {/* B4: leaders can add channels */}
         {isLeader ? (
           <Pressable
-            onPress={() =>
-              Alert.alert("Add a channel", "Adding channels isn't part of this prototype yet.")
-            }
+            onPress={() => setAddingChannel(true)}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.addChannel, pressed && styles.pressed]}>
+            style={({ pressed }) => [
+              styles.addChannel,
+              pressed && styles.pressed,
+            ]}>
             <View style={styles.addIcon}>
               <Icon name="plus" size={20} color={colors.amicusBlue} />
             </View>
@@ -101,6 +124,22 @@ export default function GroupHomeTab({
           <Text style={styles.note}>New groups start with #general.</Text>
         ) : null}
       </View>
+
+      {isLeader ? (
+        <AddChannelSheet
+          visible={addingChannel}
+          groupId={group.id}
+          existingChannelIds={channels.map((channel) => channel.id)}
+          onClose={() => setAddingChannel(false)}
+          onAdded={(channel) => {
+            refreshChannels();
+            router.push({
+              pathname: `${routeBase}/chat/[id]`,
+              params: { id: group.id, channel: channel.id },
+            });
+          }}
+        />
+      ) : null}
     </>
   );
 }
